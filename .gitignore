@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.sqlite3
+
+# Secrets and environment settings
+.env
+.env.*
+!.env.example
+
+# Node / React
+node_modules/
+dist/
+
+# Uploaded images (Django)
+backend/media/
+
+# ML data and model files (too large for Git)
+ml/data/
+*.pt
+*.pth
+*.h5
+*.onnx
+
+# Editor and system files
+.vscode/
+Thumbs.db
+.DS_Store
