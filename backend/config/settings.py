@@ -117,6 +117,10 @@ AUTH_PASSWORD_VALIDATORS = [
 # Email verification links stop working after 24 hours (AS-02).
 EMAIL_VERIFICATION_MAX_AGE = 60 * 60 * 24
 
+# Password reset links stop working after 1 hour (AS-04). Each link also
+# stops working once it has been used, because the password has changed.
+PASSWORD_RESET_TIMEOUT = 60 * 60
+
 # Version of the privacy notice shown on the registration page. Change it
 # when the notice text changes, so we know which version each user accepted.
 PRIVACY_NOTICE_VERSION = "1.0"
@@ -173,6 +177,8 @@ REST_FRAMEWORK = {
         "verify_email": "30/hour",
         "resend_verification": "5/hour",
         "login": "30/minute",
+        "password_reset": "5/hour",
+        "password_reset_confirm": "20/hour",
     },
 }
 
@@ -189,6 +195,9 @@ SIMPLE_JWT = {
     "BLACKLIST_AFTER_ROTATION": True,
     "UPDATE_LAST_LOGIN": True,
     "AUTH_HEADER_TYPES": ("Bearer",),
+    # Tokens carry a fingerprint of the password. When the password changes
+    # (AS-04), every older token stops working, on every device.
+    "CHECK_REVOKE_TOKEN": True,
 }
 
 

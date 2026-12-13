@@ -4,12 +4,14 @@ import { Link, useNavigate } from "react-router";
 import AuthLayout from "../components/AuthLayout.jsx";
 import Button from "../components/Button.jsx";
 import Logo from "../components/Logo.jsx";
+import PasswordChecklist from "../components/PasswordChecklist.jsx";
 import PasswordInput from "../components/PasswordInput.jsx";
 import StatusMessage from "../components/StatusMessage.jsx";
 import TextInput from "../components/TextInput.jsx";
-import { CheckIcon, MailIcon, UserIcon } from "../components/icons.jsx";
+import { MailIcon, UserIcon } from "../components/icons.jsx";
 import { apiPost } from "../lib/api.js";
-import { PASSWORD_RULES, passwordMeetsRules } from "../lib/passwordRules.js";
+import { friendlyError } from "../lib/errors.js";
+import { passwordMeetsRules } from "../lib/passwordRules.js";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -73,10 +75,8 @@ export default function RegisterPage() {
     } catch (error) {
       if (error.status === 400) {
         setErrors(errorsFromBackend(error.data));
-      } else if (error.status === 429) {
-        setFormError("Too many attempts. Please wait a while and try again.");
       } else {
-        setFormError("We could not create your account right now. Please check your connection and try again.");
+        setFormError(friendlyError(error));
       }
     } finally {
       setSubmitting(false);
@@ -127,24 +127,7 @@ export default function RegisterPage() {
             onChange={(e) => update("password", e.target.value)}
             error={errors.password}
           />
-          <ul className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5" aria-label="Password rules">
-            {PASSWORD_RULES.map((rule) => {
-              const met = rule.test(form.password);
-              return (
-                <li key={rule.id} className={`flex items-center gap-2 text-xs ${met ? "text-brand-primary" : "text-brand-muted"}`}>
-                  <span
-                    className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${
-                      met ? "bg-brand-accent text-white" : "border border-brand-border bg-white"
-                    }`}
-                  >
-                    {met && <CheckIcon className="w-3 h-3" />}
-                  </span>
-                  {rule.label}
-                  <span className="sr-only">{met ? "(done)" : "(not yet)"}</span>
-                </li>
-              );
-            })}
-          </ul>
+          <PasswordChecklist password={form.password} />
         </div>
 
         <PasswordInput

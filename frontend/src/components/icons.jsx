@@ -62,3 +62,20 @@ export function CheckIcon({ className = "h-4 w-4" }) {
     </svg>
   );
 }
+
+export function ArrowRightIcon({ className = "h-4 w-4" }) {
+  return (
+    <svg className={className} {...base} strokeWidth={2.5}>
+      <path d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+    </svg>
+  );
+}
+
+export function KeyIcon({ className = "h-8 w-8" }) {
+  return (
+    <svg className={className} {...base}>
+      <circle cx="8" cy="15" r="4" />
+      <path d="M10.85 12.15L19 4m-3 3l2 2m-4-1l2 2" />
+    </svg>
+  );
+}

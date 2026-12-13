@@ -11,24 +11,39 @@ POST /api/auth/login/                sign in with email and password, get tokens
 POST /api/auth/token/refresh/        get a new access token with the refresh token
 POST /api/auth/logout/               sign out (cancels the refresh token)
 GET  /api/auth/me/                   details of the signed-in user
+
+Password reset (AS-04):
+
+POST /api/auth/password-reset/          send a reset link by email
+POST /api/auth/password-reset/check/    check that a reset link is still valid
+POST /api/auth/password-reset/confirm/  set a new password using the link
 """
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import update_last_login
+from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.tokens import default_token_generator
 from django.core.cache import cache
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.utils.encoding import force_str
+from django.utils.http import urlsafe_base64_decode
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .emails import send_verification_email
+from .emails import send_password_reset_email, send_verification_email
 from .serializers import (
     LoginSerializer,
     LogoutSerializer,
+    PasswordResetConfirmSerializer,
+    PasswordResetLinkSerializer,
+    PasswordResetRequestSerializer,
     RegisterSerializer,
     ResendVerificationSerializer,
     UserSerializer,
@@ -239,3 +254,101 @@ class MeView(APIView):
 
     def get(self, request):
         return Response(UserSerializer(request.user).data)
+
+
+INVALID_RESET_LINK = {
+    "code": "invalid_link",
+    "detail": "This reset link has expired or has already been used. Please ask for a new one.",
+}
+
+
+def _user_from_reset_link(uid, token):
+    """Returns the user if the reset link is genuine, not expired and not used yet."""
+    try:
+        user_id = force_str(urlsafe_base64_decode(uid))
+        user = User.objects.get(pk=user_id, is_active=True)
+    except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+        return None
+    if not default_token_generator.check_token(user, token):
+        return None
+    return user
+
+
+class PasswordResetRequestView(APIView):
+    """AS-04: send a password reset link."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "password_reset"
+
+    def post(self, request):
+        serializer = PasswordResetRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        user = User.objects.filter(
+            email__iexact=serializer.validated_data["email"], is_active=True
+        ).first()
+        if user is not None:
+            send_password_reset_email(user)
+
+        # Same reply in every case, so nobody can find out which emails have accounts.
+        return Response({
+            "detail": "If this email is registered, we have sent a link to reset your password. "
+                      "It works for 1 hour."
+        })
+
+
+class PasswordResetCheckView(APIView):
+    """AS-04: tells the reset page whether the link can still be used."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "password_reset_confirm"
+
+    def post(self, request):
+        serializer = PasswordResetLinkSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        if _user_from_reset_link(data["uid"], data["token"]) is None:
+            return Response(INVALID_RESET_LINK, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"code": "valid"})
+
+
+class PasswordResetConfirmView(APIView):
+    """AS-04: set a new password. The old password and all sign-ins stop working."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "password_reset_confirm"
+
+    def post(self, request):
+        serializer = PasswordResetConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        user = _user_from_reset_link(data["uid"], data["token"])
+        if user is None:
+            return Response(INVALID_RESET_LINK, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            validate_password(data["new_password"], user=user)
+        except DjangoValidationError as exc:
+            return Response({"new_password": list(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
+
+        user.set_password(data["new_password"])
+        # Opening a link sent to the email proves the user owns that address.
+        user.is_email_verified = True
+        user.save(update_fields=["password", "is_email_verified"])
+
+        # Sign the account out everywhere: cancel every saved refresh token.
+        # (Access tokens stop working too, because the password has changed.)
+        for outstanding in OutstandingToken.objects.filter(user=user):
+            BlacklistedToken.objects.get_or_create(token=outstanding)
+
+        # Clear any sign-in pause from earlier wrong passwords.
+        cache.delete(_failed_logins_key(user.email))
+
+        return Response({"detail": "Your password has been changed. Please sign in with your new password."})

@@ -347,3 +347,147 @@ class RolePermissionTests(TestCase):
         self.assertFalse(IsAdminRole().has_permission(request, None))
         request.user = admin
         self.assertTrue(IsAdminRole().has_permission(request, None))
+
+
+class PasswordResetTests(TestCase):
+    """AS-04: reset a forgotten password with a link sent by email."""
+
+    request_url = "/api/auth/password-reset/"
+    check_url = "/api/auth/password-reset/check/"
+    confirm_url = "/api/auth/password-reset/confirm/"
+    NEW_PASSWORD = "NewHarvest#2027"
+
+    def setUp(self):
+        cache.clear()
+        self.client = APIClient()
+        self.user = User.objects.create_user(
+            email="hina@example.com", password=STRONG_PASSWORD, full_name="Hina Malik",
+            is_email_verified=True,
+        )
+
+    def link_parts(self):
+        """Asks for a reset email and reads uid and token from the link in it."""
+        import re
+
+        self.client.post(self.request_url, {"email": "hina@example.com"}, format="json")
+        match = re.search(r"reset-password\?uid=([^&\s]+)&token=(\S+)", mail.outbox[-1].body)
+        return match.group(1), match.group(2)
+
+    def confirm(self, uid, token, password=None):
+        return self.client.post(
+            self.confirm_url,
+            {"uid": uid, "token": token, "new_password": password or self.NEW_PASSWORD},
+            format="json",
+        )
+
+    def login(self, password):
+        return self.client.post(
+            "/api/auth/login/", {"email": "hina@example.com", "password": password}, format="json"
+        )
+
+    def test_reset_email_is_sent_to_registered_user(self):
+        response = self.client.post(self.request_url, {"email": "Hina@Example.com"}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["hina@example.com"])
+        self.assertIn(f"{settings.FRONTEND_URL}/reset-password?uid=", mail.outbox[0].body)
+
+    def test_same_reply_for_unknown_email(self):
+        known = self.client.post(self.request_url, {"email": "hina@example.com"}, format="json")
+        unknown = self.client.post(self.request_url, {"email": "nobody@example.com"}, format="json")
+        self.assertEqual(unknown.status_code, 200)
+        self.assertEqual(known.json(), unknown.json())
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_no_email_for_suspended_account(self):
+        self.user.is_active = False
+        self.user.save()
+        self.client.post(self.request_url, {"email": "hina@example.com"}, format="json")
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_check_says_link_is_valid(self):
+        uid, token = self.link_parts()
+        response = self.client.post(self.check_url, {"uid": uid, "token": token}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["code"], "valid")
+
+    def test_new_password_works_and_old_password_stops_working(self):
+        uid, token = self.link_parts()
+        response = self.confirm(uid, token)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.login(STRONG_PASSWORD).status_code, 401)
+        self.assertEqual(self.login(self.NEW_PASSWORD).status_code, 200)
+
+    def test_link_works_only_once(self):
+        uid, token = self.link_parts()
+        self.confirm(uid, token)
+        again = self.confirm(uid, token, password="Another#Pass2028")
+        self.assertEqual(again.status_code, 400)
+        self.assertEqual(again.json()["code"], "invalid_link")
+        check = self.client.post(self.check_url, {"uid": uid, "token": token}, format="json")
+        self.assertEqual(check.status_code, 400)
+
+    def test_expired_link_is_rejected(self):
+        uid, token = self.link_parts()
+        with override_settings(PASSWORD_RESET_TIMEOUT=-1):
+            response = self.confirm(uid, token)
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["code"], "invalid_link")
+        self.assertEqual(self.login(STRONG_PASSWORD).status_code, 200)  # password unchanged
+
+    def test_changed_or_made_up_link_is_rejected(self):
+        uid, token = self.link_parts()
+        self.assertEqual(self.confirm(uid, token[:-2] + "zz").status_code, 400)
+        self.assertEqual(self.confirm("bm90LWEtdXNlcg", token).status_code, 400)
+        self.assertEqual(self.confirm("!!!", token).status_code, 400)
+
+    def test_new_password_must_follow_the_rules(self):
+        uid, token = self.link_parts()
+        response = self.confirm(uid, token, password="weakpass")
+        self.assertEqual(response.status_code, 400)
+        messages = " ".join(response.json()["new_password"])
+        self.assertIn("capital letter", messages)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(STRONG_PASSWORD))  # password unchanged
+        # The link still works after a rejected attempt.
+        self.assertEqual(self.confirm(uid, token).status_code, 200)
+
+    def test_reset_signs_out_every_device(self):
+        session = self.login(STRONG_PASSWORD).json()
+        uid, token = self.link_parts()
+        self.confirm(uid, token)
+
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {session['access']}")
+        self.assertEqual(self.client.get("/api/auth/me/").status_code, 401)
+        self.client.credentials()
+        renew = self.client.post("/api/auth/token/refresh/", {"refresh": session["refresh"]}, format="json")
+        self.assertEqual(renew.status_code, 401)
+
+    def test_new_sign_in_works_after_reset(self):
+        uid, token = self.link_parts()
+        self.confirm(uid, token)
+        access = self.login(self.NEW_PASSWORD).json()["access"]
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
+        self.assertEqual(self.client.get("/api/auth/me/").status_code, 200)
+
+    def test_reset_clears_sign_in_pause(self):
+        for _ in range(5):
+            self.login("Wrong@2026")
+        self.assertEqual(self.login(STRONG_PASSWORD).status_code, 429)
+        uid, token = self.link_parts()
+        self.confirm(uid, token)
+        self.assertEqual(self.login(self.NEW_PASSWORD).status_code, 200)
+
+    def test_signing_in_cancels_an_unused_link(self):
+        # Django's design: a successful sign-in makes older reset links stop working.
+        uid, token = self.link_parts()
+        self.login(STRONG_PASSWORD)
+        self.assertEqual(self.confirm(uid, token).status_code, 400)
+
+    def test_reset_confirms_email_of_unverified_user(self):
+        self.user.is_email_verified = False
+        self.user.save()
+        uid, token = self.link_parts()
+        self.confirm(uid, token)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.is_email_verified)

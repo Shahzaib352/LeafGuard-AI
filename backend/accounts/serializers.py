@@ -84,3 +84,22 @@ class UserSerializer(serializers.ModelSerializer):
             "preferred_language", "is_email_verified", "date_joined",
         ]
         read_only_fields = fields
+
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    """AS-04: the email to send the reset link to."""
+
+    email = serializers.EmailField(max_length=254)
+
+
+class PasswordResetLinkSerializer(serializers.Serializer):
+    """AS-04: the two parts of the reset link."""
+
+    uid = serializers.CharField(max_length=64)
+    token = serializers.CharField(max_length=128)
+
+
+class PasswordResetConfirmSerializer(PasswordResetLinkSerializer):
+    """AS-04: the reset link plus the new password."""
+
+    new_password = serializers.CharField(trim_whitespace=False, max_length=128)

@@ -4,11 +4,13 @@ import { GuestOnly, RequireAuth } from "./components/RouteGuards.jsx";
 import { AuthProvider } from "./lib/auth.jsx";
 import AdminUsersPage from "./pages/AdminUsersPage.jsx";
 import CheckEmailPage from "./pages/CheckEmailPage.jsx";
+import ForgotPasswordPage from "./pages/ForgotPasswordPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 import PrivacyNoticePage from "./pages/PrivacyNoticePage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
+import ResetPasswordPage from "./pages/ResetPasswordPage.jsx";
 import SetupCheckPage from "./pages/SetupCheckPage.jsx";
 import VerifyEmailPage from "./pages/VerifyEmailPage.jsx";
 
@@ -31,6 +33,10 @@ export default function App() {
           {/* AS-02 Email verification */}
           <Route path="/check-email" element={<CheckEmailPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
+
+          {/* AS-04 Password reset */}
+          <Route path="/forgot-password" element={<GuestOnly><ForgotPasswordPage /></GuestOnly>} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
 
           <Route path="/setup-check" element={<SetupCheckPage />} />
           <Route path="*" element={<NotFoundPage />} />

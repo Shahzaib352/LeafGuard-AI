@@ -10,6 +10,7 @@ import StatusMessage from "../components/StatusMessage.jsx";
 import TextInput from "../components/TextInput.jsx";
 import { MailIcon } from "../components/icons.jsx";
 import { useAuth } from "../lib/auth.jsx";
+import { friendlyError } from "../lib/errors.js";
 
 // AS-03: sign in with email and password (Figma "Welcome Back" screen).
 export default function LoginPage() {
@@ -43,10 +44,8 @@ export default function LoginPage() {
         setProblem({ code, text: error.data.detail });
       } else if (error.status === 401) {
         setProblem({ code: "invalid", text: "Email or password is incorrect." });
-      } else if (error.status === 429) {
-        setProblem({ code: "throttled", text: error.data?.detail || "Too many sign-in attempts. Please wait a few minutes and try again." });
       } else {
-        setProblem({ code: "failed", text: "We could not sign you in right now. Please check your connection and try again." });
+        setProblem({ code: "failed", text: friendlyError(error) });
       }
     } finally {
       setSubmitting(false);
@@ -62,6 +61,8 @@ export default function LoginPage() {
       </header>
 
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        {/* Message passed from another page, for example after a password reset (AS-04). */}
+        {!problem && location.state?.notice && <StatusMessage tone="success">{location.state.notice}</StatusMessage>}
         {problem && <StatusMessage tone="error">{problem.text}</StatusMessage>}
 
         <TextInput
