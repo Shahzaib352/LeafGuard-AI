@@ -491,3 +491,137 @@ class PasswordResetTests(TestCase):
         self.confirm(uid, token)
         self.user.refresh_from_db()
         self.assertTrue(self.user.is_email_verified)
+
+
+class ErrorCodeTests(TestCase):
+    """AS-05: error replies carry codes so the app can show them in Urdu."""
+
+    def setUp(self):
+        cache.clear()
+        self.client = APIClient()
+
+    def test_register_errors_have_codes(self):
+        User.objects.create_user(email="taken@example.com", password=STRONG_PASSWORD, full_name="Taken")
+        response = self.client.post("/api/auth/register/", {
+            "full_name": "A", "email": "taken@example.com", "password": "password", "accept_privacy": False,
+        }, format="json")
+        codes = response.json()["error_codes"]
+        self.assertEqual(codes["full_name"], ["name_too_short"])
+        self.assertEqual(codes["email"], ["email_taken"])
+        self.assertEqual(codes["accept_privacy"], ["privacy_required"])
+
+    def test_password_rule_codes(self):
+        response = self.client.post("/api/auth/register/", {
+            "full_name": "Ali Raza", "email": "ali@example.com", "password": "password", "accept_privacy": True,
+        }, format="json")
+        codes = response.json()["error_codes"]["password"]
+        self.assertIn("password_too_common", codes)
+        self.assertIn("password_no_upper", codes)
+
+    def test_register_saves_language(self):
+        self.client.post("/api/auth/register/", {
+            "full_name": "Ali Raza", "email": "ali@example.com", "password": STRONG_PASSWORD,
+            "accept_privacy": True, "preferred_language": "ur",
+        }, format="json")
+        self.assertEqual(User.objects.get(email="ali@example.com").preferred_language, "ur")
+
+
+class ProfileTests(TestCase):
+    """AS-05: change name, phone number, language and password."""
+
+    me_url = "/api/auth/me/"
+    password_url = "/api/auth/change-password/"
+
+    def setUp(self):
+        cache.clear()
+        self.client = APIClient()
+        self.user = User.objects.create_user(
+            email="zara@example.com", password=STRONG_PASSWORD, full_name="Zara Khan", is_email_verified=True,
+        )
+        session = self.client.post(
+            "/api/auth/login/", {"email": "zara@example.com", "password": STRONG_PASSWORD}, format="json"
+        ).json()
+        self.refresh = session["refresh"]
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {session['access']}")
+
+    def patch(self, data):
+        return self.client.patch(self.me_url, data, format="json")
+
+    def test_change_name_phone_and_language(self):
+        response = self.patch({"full_name": "Zara Ahmed Khan", "phone": "0300 1234567", "preferred_language": "ur"})
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["full_name"], "Zara Ahmed Khan")
+        self.assertEqual(data["phone"], "+923001234567")
+        self.assertEqual(data["preferred_language"], "ur")
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.preferred_language, "ur")
+
+    def test_language_comes_back_at_next_login(self):
+        self.patch({"preferred_language": "ur"})
+        self.client.credentials()
+        login = self.client.post(
+            "/api/auth/login/", {"email": "zara@example.com", "password": STRONG_PASSWORD}, format="json"
+        )
+        self.assertEqual(login.json()["user"]["preferred_language"], "ur")
+
+    def test_phone_formats(self):
+        for entered in ["+92 300 1234567", "0092-300-1234567", "03001234567"]:
+            with self.subTest(entered=entered):
+                self.assertEqual(self.patch({"phone": entered}).json()["phone"], "+923001234567")
+        self.assertEqual(self.patch({"phone": ""}).json()["phone"], "")
+
+    def test_wrong_phone_is_rejected(self):
+        for entered in ["12345", "0421234567", "+44 7700 900123", "0300 12345"]:
+            with self.subTest(entered=entered):
+                response = self.patch({"phone": entered})
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json()["error_codes"]["phone"], ["invalid_phone"])
+
+    def test_empty_name_is_rejected(self):
+        response = self.patch({"full_name": " "})
+        self.assertEqual(response.status_code, 400)
+
+    def test_unknown_language_is_rejected(self):
+        self.assertEqual(self.patch({"preferred_language": "fr"}).status_code, 400)
+
+    def test_email_and_role_cannot_be_changed_here(self):
+        self.patch({"email": "other@example.com", "role": "admin"})
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, "zara@example.com")
+        self.assertEqual(self.user.role, "farmer")
+
+    def test_profile_needs_login(self):
+        self.client.credentials()
+        self.assertEqual(self.patch({"full_name": "X Y"}).status_code, 401)
+
+    def change_password(self, current, new):
+        return self.client.post(self.password_url, {"current_password": current, "new_password": new}, format="json")
+
+    def test_change_password(self):
+        response = self.change_password(STRONG_PASSWORD, "Fresh#Crop2027")
+        self.assertEqual(response.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("Fresh#Crop2027"))
+        # This device keeps working with the new tokens it received.
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {response.json()['access']}")
+        self.assertEqual(self.client.get(self.me_url).status_code, 200)
+
+    def test_change_password_signs_out_other_devices(self):
+        self.change_password(STRONG_PASSWORD, "Fresh#Crop2027")
+        self.client.credentials()
+        renew = self.client.post("/api/auth/token/refresh/", {"refresh": self.refresh}, format="json")
+        self.assertEqual(renew.status_code, 401)
+
+    def test_wrong_current_password(self):
+        response = self.change_password("Wrong@2026", "Fresh#Crop2027")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["error_codes"]["current_password"], ["wrong_current_password"])
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(STRONG_PASSWORD))
+
+    def test_new_password_rules_and_must_differ(self):
+        weak = self.change_password(STRONG_PASSWORD, "weakpass")
+        self.assertIn("password_no_upper", weak.json()["error_codes"]["new_password"])
+        same = self.change_password(STRONG_PASSWORD, STRONG_PASSWORD)
+        self.assertEqual(same.json()["error_codes"]["new_password"], ["same_password"])

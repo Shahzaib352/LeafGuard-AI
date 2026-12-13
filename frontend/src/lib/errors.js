@@ -1,13 +1,34 @@
-// Turns a failed request into a message people can understand.
-export function friendlyError(error) {
-  if (!error?.status) {
-    return "We could not reach LeafGuard AI. Please check your internet connection and try again.";
+// Turns failed requests into messages in the user's language (AS-05).
+// i18n is the object from useLanguage(): { t, has, language }.
+
+// One message for the whole request (connection, server, limits, sign-in problems).
+export function friendlyError(error, i18n) {
+  const { t, has } = i18n;
+  if (!error?.status) return t("errors.network");
+  const code = error.data?.code;
+  if (code && has(`errors.${code}`)) return t(`errors.${code}`);
+  if (error.status === 429) return t("errors.throttled");
+  if (error.status >= 500) return t("errors.server");
+  return t("errors.unknown");
+}
+
+// One message per form field, using the codes the backend sends in "error_codes".
+export function fieldErrors(data, i18n) {
+  const { t, has, language } = i18n;
+  const result = {};
+  if (!data || typeof data !== "object") return result;
+
+  for (const [field, messages] of Object.entries(data)) {
+    if (["error_codes", "code", "detail"].includes(field)) continue;
+    const list = Array.isArray(messages) ? messages : [String(messages)];
+    const codes = data.error_codes?.[field] || [];
+    result[field] = list
+      .map((message, index) => {
+        const code = codes[index];
+        if (code && has(`errors.${code}`)) return t(`errors.${code}`);
+        return language === "en" ? message : t("errors.fieldGeneric");
+      })
+      .join(" ");
   }
-  if (error.status === 429) {
-    return error.data?.detail || "Too many attempts. Please wait a few minutes and try again.";
-  }
-  if (error.status >= 500) {
-    return "Something went wrong on our side. Please try again in a moment.";
-  }
-  return error.data?.detail || "Something went wrong. Please try again.";
+  return result;
 }

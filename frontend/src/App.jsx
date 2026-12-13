@@ -9,6 +9,7 @@ import HomePage from "./pages/HomePage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 import PrivacyNoticePage from "./pages/PrivacyNoticePage.jsx";
+import ProfilePage from "./pages/ProfilePage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 import ResetPasswordPage from "./pages/ResetPasswordPage.jsx";
 import SetupCheckPage from "./pages/SetupCheckPage.jsx";
@@ -23,6 +24,7 @@ export default function App() {
         <Routes>
           {/* Signed-in pages (AS-03) */}
           <Route path="/" element={<RequireAuth><HomePage /></RequireAuth>} />
+          <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
           <Route path="/admin/users" element={<RequireAuth roles={["admin"]}><AdminUsersPage /></RequireAuth>} />
 
           {/* AS-01 Registration and AS-03 Sign in */}

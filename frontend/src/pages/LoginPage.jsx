@@ -11,9 +11,12 @@ import TextInput from "../components/TextInput.jsx";
 import { MailIcon } from "../components/icons.jsx";
 import { useAuth } from "../lib/auth.jsx";
 import { friendlyError } from "../lib/errors.js";
+import { useLanguage } from "../lib/i18n.jsx";
 
 // AS-03: sign in with email and password (Figma "Welcome Back" screen).
 export default function LoginPage() {
+  const i18n = useLanguage();
+  const { t } = i18n;
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -21,14 +24,16 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [problem, setProblem] = useState(null); // { code, text, email }
+  // { missing: true } or { error, email } - turned into text when shown,
+  // so it follows the chosen language.
+  const [problem, setProblem] = useState(null);
 
   async function handleSubmit(event) {
     event.preventDefault();
     setProblem(null);
 
     if (!email.trim() || !password) {
-      setProblem({ code: "missing", text: "Please enter your email and password." });
+      setProblem({ missing: true });
       return;
     }
 
@@ -37,39 +42,35 @@ export default function LoginPage() {
       await login(email.trim(), password);
       navigate(location.state?.from || "/", { replace: true });
     } catch (error) {
-      const code = error.data?.code;
-      if (code === "email_not_verified") {
-        setProblem({ code, text: error.data.detail, email: error.data.email });
-      } else if (code === "account_suspended") {
-        setProblem({ code, text: error.data.detail });
-      } else if (error.status === 401) {
-        setProblem({ code: "invalid", text: "Email or password is incorrect." });
-      } else {
-        setProblem({ code: "failed", text: friendlyError(error) });
-      }
+      setProblem({ error, email: error.data?.email });
     } finally {
       setSubmitting(false);
     }
   }
 
+  const problemText = problem?.missing ? t("form.missingLogin") : problem ? friendlyError(problem.error, i18n) : "";
+  const notVerified = problem?.error?.data?.code === "email_not_verified";
+  const noticeKey = location.state?.noticeKey;
+
   return (
     <AuthLayout>
       <header className="flex flex-col items-center text-center mb-8">
         <Logo size="lg" className="mb-6" />
-        <h1 className="text-3xl sm:text-[34px] font-bold tracking-tight mb-2">Welcome Back</h1>
-        <p className="text-brand-muted text-sm">Sign in to LeafGuard AI</p>
+        <h1 className="text-3xl sm:text-[34px] font-bold tracking-tight mb-2">{t("login.title")}</h1>
+        <p className="text-brand-muted text-sm">{t("login.subtitle")}</p>
       </header>
 
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         {/* Message passed from another page, for example after a password reset (AS-04). */}
-        {!problem && location.state?.notice && <StatusMessage tone="success">{location.state.notice}</StatusMessage>}
-        {problem && <StatusMessage tone="error">{problem.text}</StatusMessage>}
+        {!problem && noticeKey && <StatusMessage tone="success">{t(noticeKey)}</StatusMessage>}
+        {problem && <StatusMessage tone="error">{problemText}</StatusMessage>}
 
         <TextInput
           id="email"
           type="email"
-          label="Email address"
-          placeholder="Email Address"
+          ltr
+          label={t("form.email")}
+          placeholder={t("form.email")}
           autoComplete="email"
           icon={<MailIcon />}
           value={email}
@@ -78,8 +79,8 @@ export default function LoginPage() {
 
         <PasswordInput
           id="password"
-          label="Password"
-          placeholder="Password"
+          label={t("form.password")}
+          placeholder={t("form.password")}
           autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
@@ -87,31 +88,31 @@ export default function LoginPage() {
 
         <div className="flex justify-end pt-1">
           <Link to="/forgot-password" className="text-sm font-semibold text-brand-dark hover:text-brand-accent transition-colors">
-            Forgot Password?
+            {t("login.forgot")}
           </Link>
         </div>
 
         <div className="pt-2">
           <Button type="submit" loading={submitting}>
-            Sign In
+            {t("common.signIn")}
           </Button>
         </div>
       </form>
 
-      {problem?.code === "email_not_verified" && (
+      {notVerified && (
         <div className="mt-6">
-          <p className="text-sm text-brand-muted text-center mb-3">Didn't get the verification email?</p>
+          <p className="text-sm text-brand-muted text-center mb-3">{t("login.noVerifyEmail")}</p>
           <ResendVerification email={problem.email} />
         </div>
       )}
 
       <p className="mt-8 text-center text-sm font-medium">
-        Don't have an account?{" "}
+        {t("login.noAccount")}{" "}
         <Link
           to="/register"
-          className="font-bold underline underline-offset-4 decoration-2 decoration-brand-primary hover:text-brand-accent ml-1"
+          className="font-bold underline underline-offset-4 decoration-2 decoration-brand-primary hover:text-brand-accent ms-1"
         >
-          Sign Up
+          {t("common.signUp")}
         </Link>
       </p>
     </AuthLayout>

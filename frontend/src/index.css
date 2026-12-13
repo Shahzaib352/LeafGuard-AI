@@ -7,7 +7,9 @@
   bg-brand-primary, text-brand-muted, border-brand-border, shadow-btn.
 */
 @theme {
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  /* English letters and numbers use Plus Jakarta Sans; Urdu letters use
+     Noto Nastaliq Urdu (AS-05). */
+  --font-sans: "Plus Jakarta Sans", "Noto Nastaliq Urdu Variable", ui-sans-serif, system-ui, sans-serif;
 
   --color-brand-cream: #f9f7ee;          /* page background */
   --color-brand-surface: #faf8f0;        /* light panels */
@@ -31,4 +33,13 @@
   ::selection {
     @apply bg-brand-accent text-white;
   }
+}
+
+/*
+  Urdu (AS-05): Nastaliq letters are taller than English letters, so lines
+  need more space. This rule is outside the Tailwind layers on purpose, so it
+  wins over the line heights that text-sm, text-3xl and similar classes set.
+*/
+html:lang(ur) body * {
+  line-height: 2.1;
 }

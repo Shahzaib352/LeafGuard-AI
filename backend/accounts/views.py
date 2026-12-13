@@ -11,6 +11,8 @@ POST /api/auth/login/                sign in with email and password, get tokens
 POST /api/auth/token/refresh/        get a new access token with the refresh token
 POST /api/auth/logout/               sign out (cancels the refresh token)
 GET  /api/auth/me/                   details of the signed-in user
+PATCH /api/auth/me/                  change name, phone or language (AS-05)
+POST /api/auth/change-password/      change the password while signed in (AS-05)
 
 Password reset (AS-04):
 
@@ -31,7 +33,7 @@ from django.utils.http import urlsafe_base64_decode
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.throttling import ScopedRateThrottle, UserRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
@@ -39,11 +41,13 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from .emails import send_password_reset_email, send_verification_email
 from .serializers import (
+    ChangePasswordSerializer,
     LoginSerializer,
     LogoutSerializer,
     PasswordResetConfirmSerializer,
     PasswordResetLinkSerializer,
     PasswordResetRequestSerializer,
+    ProfileSerializer,
     RegisterSerializer,
     ResendVerificationSerializer,
     UserSerializer,
@@ -248,12 +252,53 @@ class LogoutView(APIView):
 
 
 class MeView(APIView):
-    """AS-03: details of the signed-in user."""
+    """AS-03: details of the signed-in user. AS-05: change name, phone and language."""
 
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
         return Response(UserSerializer(request.user).data)
+
+    def patch(self, request):
+        serializer = ProfileSerializer(request.user, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(UserSerializer(request.user).data)
+
+
+class ChangePasswordRateThrottle(UserRateThrottle):
+    scope = "change_password"
+
+
+class ChangePasswordView(APIView):
+    """
+    AS-05: change the password while signed in.
+
+    Other devices are signed out. This device gets new tokens, so the user
+    stays signed in here.
+    """
+
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [ChangePasswordRateThrottle]
+
+    def post(self, request):
+        user = request.user
+        serializer = ChangePasswordSerializer(data=request.data, context={"user": user})
+        serializer.is_valid(raise_exception=True)
+
+        user.set_password(serializer.validated_data["new_password"])
+        user.save(update_fields=["password"])
+
+        for outstanding in OutstandingToken.objects.filter(user=user):
+            BlacklistedToken.objects.get_or_create(token=outstanding)
+
+        refresh = RefreshToken.for_user(user)
+        return Response({
+            "code": "password_changed",
+            "detail": "Your password has been changed. Other devices have been signed out.",
+            "access": str(refresh.access_token),
+            "refresh": str(refresh),
+        })
 
 
 INVALID_RESET_LINK = {
@@ -336,7 +381,11 @@ class PasswordResetConfirmView(APIView):
         try:
             validate_password(data["new_password"], user=user)
         except DjangoValidationError as exc:
-            return Response({"new_password": list(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"new_password": list(exc.messages),
+                 "error_codes": {"new_password": [e.code for e in exc.error_list]}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         user.set_password(data["new_password"])
         # Opening a link sent to the email proves the user owns that address.

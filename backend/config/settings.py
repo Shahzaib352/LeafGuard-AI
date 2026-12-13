@@ -162,6 +162,8 @@ DEFAULT_FROM_EMAIL = os.getenv("DJANGO_DEFAULT_FROM_EMAIL", "LeafGuard AI <no-re
 # --- REST API --------------------------------------------------------------
 
 REST_FRAMEWORK = {
+    # Adds error codes to error replies so the app can translate them (AS-05).
+    "EXCEPTION_HANDLER": "core.exceptions.exception_handler",
     # Users prove who they are with a JWT access token (AS-03).
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework_simplejwt.authentication.JWTAuthentication",
@@ -179,6 +181,7 @@ REST_FRAMEWORK = {
         "login": "30/minute",
         "password_reset": "5/hour",
         "password_reset_confirm": "20/hour",
+        "change_password": "10/hour",
     },
 }
 

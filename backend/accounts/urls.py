@@ -13,6 +13,8 @@ urlpatterns = [
     path("token/refresh/", TokenRefreshView.as_view(), name="token-refresh"),
     path("logout/", views.LogoutView.as_view(), name="logout"),
     path("me/", views.MeView.as_view(), name="me"),
+    # AS-05 (me/ above also accepts PATCH)
+    path("change-password/", views.ChangePasswordView.as_view(), name="change-password"),
     # AS-04
     path("password-reset/", views.PasswordResetRequestView.as_view(), name="password-reset"),
     path("password-reset/check/", views.PasswordResetCheckView.as_view(), name="password-reset-check"),

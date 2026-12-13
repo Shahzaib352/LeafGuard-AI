@@ -2,25 +2,26 @@ import { Link, Navigate, useLocation } from "react-router";
 
 import Logo from "./Logo.jsx";
 import { useAuth } from "../lib/auth.jsx";
+import { useLanguage } from "../lib/i18n.jsx";
 
 function FullPageLoading() {
+  const { t } = useLanguage();
   return (
-    <div className="min-h-screen flex items-center justify-center" role="status" aria-label="Loading">
+    <div className="min-h-screen flex items-center justify-center" role="status" aria-label={t("common.loading")}>
       <span className="w-10 h-10 border-4 border-brand-accent border-t-transparent rounded-full animate-spin" />
     </div>
   );
 }
 
 function NotAllowed() {
+  const { t } = useLanguage();
   return (
     <main className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center">
       <Logo />
-      <h1 className="text-2xl font-bold">You don't have access to this page</h1>
-      <p className="text-brand-muted text-sm max-w-sm">
-        This page is only for a different type of account. If you think this is a mistake, contact the LeafGuard AI team.
-      </p>
+      <h1 className="text-2xl font-bold">{t("notAllowed.title")}</h1>
+      <p className="text-brand-muted text-sm max-w-sm">{t("notAllowed.text")}</p>
       <Link to="/" className="font-semibold text-brand-primary hover:text-brand-accent underline underline-offset-4">
-        Go to the home page
+        {t("notAllowed.home")}
       </Link>
     </main>
   );

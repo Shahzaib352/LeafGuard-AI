@@ -10,24 +10,16 @@ import StatusMessage from "../components/StatusMessage.jsx";
 import TextInput from "../components/TextInput.jsx";
 import { MailIcon, UserIcon } from "../components/icons.jsx";
 import { apiPost } from "../lib/api.js";
-import { friendlyError } from "../lib/errors.js";
+import { fieldErrors, friendlyError } from "../lib/errors.js";
+import { useLanguage } from "../lib/i18n.jsx";
 import { passwordMeetsRules } from "../lib/passwordRules.js";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// Turns the backend's error reply into one message per field.
-function errorsFromBackend(data) {
-  const errors = {};
-  if (data && typeof data === "object") {
-    for (const [field, value] of Object.entries(data)) {
-      errors[field] = Array.isArray(value) ? value.join(" ") : String(value);
-    }
-  }
-  return errors;
-}
-
 // AS-01: Create an account with name, email, password and the privacy notice.
 export default function RegisterPage() {
+  const i18n = useLanguage();
+  const { t, language } = i18n;
   const navigate = useNavigate();
   const [form, setForm] = useState({
     full_name: "",
@@ -36,7 +28,7 @@ export default function RegisterPage() {
     confirm_password: "",
     accept_privacy: false,
   });
-  const [errors, setErrors] = useState({});
+  const [errors, setErrors] = useState({}); // field -> translation key or ready text
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -45,15 +37,23 @@ export default function RegisterPage() {
     setErrors((current) => ({ ...current, [field]: undefined }));
   }
 
+  // Errors found on the page are stored as translation keys, so they change
+  // language if the user switches.
   function checkForm() {
     const found = {};
-    if (form.full_name.trim().length < 2) found.full_name = "Please enter your full name.";
-    if (!EMAIL_PATTERN.test(form.email.trim())) found.email = "Please enter a valid email address.";
-    if (!passwordMeetsRules(form.password)) found.password = "The password does not meet all the rules below.";
-    if (form.confirm_password !== form.password) found.confirm_password = "The passwords do not match.";
-    if (!form.accept_privacy) found.accept_privacy = "You must accept the privacy notice to register.";
+    if (form.full_name.trim().length < 2) found.full_name = { key: "form.nameRequired" };
+    if (!EMAIL_PATTERN.test(form.email.trim())) found.email = { key: "form.emailInvalid" };
+    if (!passwordMeetsRules(form.password)) found.password = { key: "form.passwordRules" };
+    if (form.confirm_password !== form.password) found.confirm_password = { key: "form.mismatch" };
+    if (!form.accept_privacy) found.accept_privacy = { key: "errors.privacy_required" };
     return found;
   }
+
+  const errorText = (field) => {
+    const error = errors[field];
+    if (!error) return undefined;
+    return error.key ? t(error.key) : error.text;
+  };
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -70,13 +70,15 @@ export default function RegisterPage() {
         email: form.email.trim(),
         password: form.password,
         accept_privacy: form.accept_privacy,
+        preferred_language: language,
       });
       navigate("/check-email", { state: { email: result.email } });
     } catch (error) {
       if (error.status === 400) {
-        setErrors(errorsFromBackend(error.data));
+        const texts = fieldErrors(error.data, i18n);
+        setErrors(Object.fromEntries(Object.entries(texts).map(([field, text]) => [field, { text }])));
       } else {
-        setFormError(friendlyError(error));
+        setFormError(friendlyError(error, i18n));
       }
     } finally {
       setSubmitting(false);
@@ -87,8 +89,8 @@ export default function RegisterPage() {
     <AuthLayout showBack>
       <header className="flex flex-col items-center text-center mb-8">
         <Logo size="lg" className="mb-6" />
-        <h1 className="text-3xl sm:text-[34px] font-bold tracking-tight mb-2">Create your account</h1>
-        <p className="text-brand-muted text-sm">Join LeafGuard AI to check your crops for disease.</p>
+        <h1 className="text-3xl sm:text-[34px] font-bold tracking-tight mb-2">{t("register.title")}</h1>
+        <p className="text-brand-muted text-sm">{t("register.subtitle")}</p>
       </header>
 
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
@@ -96,48 +98,49 @@ export default function RegisterPage() {
 
         <TextInput
           id="full_name"
-          label="Full name"
-          placeholder="Full Name"
+          label={t("form.fullName")}
+          placeholder={t("form.fullName")}
           autoComplete="name"
           icon={<UserIcon />}
           value={form.full_name}
           onChange={(e) => update("full_name", e.target.value)}
-          error={errors.full_name}
+          error={errorText("full_name")}
         />
 
         <TextInput
           id="email"
           type="email"
-          label="Email address"
-          placeholder="Email Address"
+          ltr
+          label={t("form.email")}
+          placeholder={t("form.email")}
           autoComplete="email"
           icon={<MailIcon />}
           value={form.email}
           onChange={(e) => update("email", e.target.value)}
-          error={errors.email}
+          error={errorText("email")}
         />
 
         <div>
           <PasswordInput
             id="password"
-            label="Password"
-            placeholder="Password"
+            label={t("form.password")}
+            placeholder={t("form.password")}
             autoComplete="new-password"
             value={form.password}
             onChange={(e) => update("password", e.target.value)}
-            error={errors.password}
+            error={errorText("password")}
           />
           <PasswordChecklist password={form.password} />
         </div>
 
         <PasswordInput
           id="confirm_password"
-          label="Confirm password"
-          placeholder="Confirm Password"
+          label={t("form.confirmPassword")}
+          placeholder={t("form.confirmPassword")}
           autoComplete="new-password"
           value={form.confirm_password}
           onChange={(e) => update("confirm_password", e.target.value)}
-          error={errors.confirm_password}
+          error={errorText("confirm_password")}
         />
 
         <div>
@@ -147,38 +150,38 @@ export default function RegisterPage() {
               checked={form.accept_privacy}
               onChange={(e) => update("accept_privacy", e.target.checked)}
               aria-invalid={errors.accept_privacy ? "true" : undefined}
-              className="mt-0.5 h-5 w-5 rounded-md border-brand-border accent-brand-primary shrink-0"
+              className="mt-1 h-5 w-5 rounded-md border-brand-border accent-brand-primary shrink-0"
             />
             <span className="text-sm text-brand-dark">
-              I have read and accept the{" "}
+              {t("register.privacyBefore")}
               <Link
                 to="/privacy"
                 target="_blank"
                 rel="noopener"
                 className="font-semibold underline underline-offset-4 decoration-brand-accent hover:text-brand-accent"
               >
-                Privacy Notice
+                {t("register.privacyLink")}
               </Link>
-              .
+              {t("register.privacyAfter")}
             </span>
           </label>
-          {errors.accept_privacy && <p className="mt-1.5 text-sm text-red-600">{errors.accept_privacy}</p>}
+          {errors.accept_privacy && <p className="mt-1.5 text-sm text-red-600">{errorText("accept_privacy")}</p>}
         </div>
 
         <div className="pt-2">
           <Button type="submit" loading={submitting}>
-            Create Account
+            {t("register.submit")}
           </Button>
         </div>
       </form>
 
       <p className="mt-8 text-center text-sm font-medium">
-        Already have an account?{" "}
+        {t("register.haveAccount")}{" "}
         <Link
           to="/login"
-          className="font-bold underline underline-offset-4 decoration-2 decoration-brand-primary hover:text-brand-accent ml-1"
+          className="font-bold underline underline-offset-4 decoration-2 decoration-brand-primary hover:text-brand-accent ms-1"
         >
-          Sign In
+          {t("common.signIn")}
         </Link>
       </p>
     </AuthLayout>

@@ -9,55 +9,58 @@ import TextInput from "../components/TextInput.jsx";
 import { ArrowRightIcon, MailIcon } from "../components/icons.jsx";
 import { apiPost } from "../lib/api.js";
 import { friendlyError } from "../lib/errors.js";
+import { useLanguage } from "../lib/i18n.jsx";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // AS-04: ask for a password reset link (Figma "Forgot Password" screen).
 export default function ForgotPasswordPage() {
+  const i18n = useLanguage();
+  const { t } = i18n;
   const [email, setEmail] = useState("");
-  const [error, setError] = useState("");
-  const [sentMessage, setSentMessage] = useState("");
+  const [problem, setProblem] = useState(null); // "invalidEmail" or a request error
+  const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
 
   async function handleSubmit(event) {
     event.preventDefault();
-    setError("");
+    setProblem(null);
     if (!EMAIL_PATTERN.test(email.trim())) {
-      setError("Please enter a valid email address.");
+      setProblem("invalidEmail");
       return;
     }
     setSending(true);
     try {
-      const result = await apiPost("/api/auth/password-reset/", { email: email.trim() });
-      setSentMessage(result.detail);
+      await apiPost("/api/auth/password-reset/", { email: email.trim() });
+      setSent(true);
     } catch (err) {
-      setError(friendlyError(err));
+      setProblem(err);
     } finally {
       setSending(false);
     }
   }
 
+  const problemText = problem === "invalidEmail" ? t("form.emailInvalid") : problem ? friendlyError(problem, i18n) : undefined;
+
   return (
     <AuthLayout showBack>
       <header className="flex flex-col items-center text-center mb-8">
         <Logo size="lg" className="mb-6" />
-        <h1 className="text-3xl font-extrabold tracking-tight mb-3">Forgot Password?</h1>
-        <p className="text-[15px] leading-relaxed text-brand-muted max-w-[340px]">
-          Enter your registered email address and we will send you a link to reset your password.
-        </p>
+        <h1 className="text-3xl font-extrabold tracking-tight mb-3">{t("forgot.title")}</h1>
+        <p className="text-[15px] leading-relaxed text-brand-muted max-w-[340px]">{t("forgot.subtitle")}</p>
       </header>
 
-      {sentMessage ? (
+      {sent ? (
         <div className="space-y-4">
-          <StatusMessage tone="success">{sentMessage}</StatusMessage>
+          <StatusMessage tone="success">{t("forgot.sent")}</StatusMessage>
           <p className="text-sm text-brand-muted text-center">
-            Didn't get it? Check your spam folder, or{" "}
+            {t("forgot.notReceived")}
             <button
               type="button"
-              onClick={() => setSentMessage("")}
+              onClick={() => setSent(false)}
               className="font-semibold text-brand-primary underline underline-offset-4 hover:text-brand-accent"
             >
-              try again
+              {t("forgot.tryAgain")}
             </button>
             .
           </p>
@@ -67,28 +70,29 @@ export default function ForgotPasswordPage() {
           <TextInput
             id="email"
             type="email"
-            label="Email address"
-            placeholder="Email Address"
+            ltr
+            label={t("form.email")}
+            placeholder={t("form.email")}
             autoComplete="email"
             icon={<MailIcon />}
             value={email}
             onChange={(e) => {
               setEmail(e.target.value);
-              setError("");
+              setProblem(null);
             }}
-            error={error}
+            error={problemText}
           />
           <Button type="submit" loading={sending}>
-            Send Reset Link
-            {!sending && <ArrowRightIcon />}
+            {t("forgot.submit")}
+            {!sending && <ArrowRightIcon className="h-4 w-4 rtl:rotate-180" />}
           </Button>
         </form>
       )}
 
       <p className="mt-8 text-center text-sm text-brand-muted">
-        Remember your password?{" "}
-        <Link to="/login" className="font-bold text-brand-primary hover:underline ml-1">
-          Sign In
+        {t("forgot.remember")}{" "}
+        <Link to="/login" className="font-bold text-brand-primary hover:underline ms-1">
+          {t("common.signIn")}
         </Link>
       </p>
     </AuthLayout>

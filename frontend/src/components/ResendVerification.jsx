@@ -5,15 +5,17 @@ import StatusMessage from "./StatusMessage.jsx";
 import TextInput from "./TextInput.jsx";
 import { MailIcon } from "./icons.jsx";
 import { apiPost } from "../lib/api.js";
+import { useLanguage } from "../lib/i18n.jsx";
 
 const WAIT_SECONDS = 60;
 
 // AS-02: asks the backend to send a new verification link.
 // If no email is given, the user types it in.
 export default function ResendVerification({ email: knownEmail = "" }) {
+  const { t } = useLanguage();
   const [email, setEmail] = useState(knownEmail);
   const [sending, setSending] = useState(false);
-  const [message, setMessage] = useState(null);
+  const [message, setMessage] = useState(null); // { tone, key }
   const [secondsLeft, setSecondsLeft] = useState(0);
 
   // Count down so the button cannot be pressed again straight away.
@@ -26,23 +28,19 @@ export default function ResendVerification({ email: knownEmail = "" }) {
   async function resend(event) {
     event.preventDefault();
     if (!email.trim()) {
-      setMessage({ tone: "error", text: "Please enter your email address." });
+      setMessage({ tone: "error", key: "resend.invalidEmail" });
       return;
     }
     setSending(true);
     setMessage(null);
     try {
-      const result = await apiPost("/api/auth/resend-verification/", { email: email.trim() });
-      setMessage({ tone: "success", text: result.detail });
+      await apiPost("/api/auth/resend-verification/", { email: email.trim() });
+      setMessage({ tone: "success", key: "resend.sent" });
       setSecondsLeft(WAIT_SECONDS);
     } catch (error) {
-      const text =
-        error.status === 429
-          ? "You have asked for too many links. Please wait a while and try again."
-          : error.status === 400
-            ? "Please enter a valid email address."
-            : "We could not send a new link right now. Please try again.";
-      setMessage({ tone: "error", text });
+      const key =
+        error.status === 429 ? "resend.tooMany" : error.status === 400 ? "resend.invalidEmail" : "resend.failed";
+      setMessage({ tone: "error", key });
     } finally {
       setSending(false);
     }
@@ -54,17 +52,18 @@ export default function ResendVerification({ email: knownEmail = "" }) {
         <TextInput
           id="resend_email"
           type="email"
-          label="Email address"
-          placeholder="Email Address"
+          ltr
+          label={t("form.email")}
+          placeholder={t("form.email")}
           autoComplete="email"
           icon={<MailIcon />}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
       )}
-      {message && <StatusMessage tone={message.tone}>{message.text}</StatusMessage>}
+      {message && <StatusMessage tone={message.tone}>{t(message.key)}</StatusMessage>}
       <Button type="submit" variant="secondary" loading={sending} disabled={secondsLeft > 0}>
-        {secondsLeft > 0 ? `Send a new link (${secondsLeft}s)` : "Send a new link"}
+        {secondsLeft > 0 ? t("resend.wait", { seconds: secondsLeft }) : t("resend.button")}
       </Button>
     </form>
   );

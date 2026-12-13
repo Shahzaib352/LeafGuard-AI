@@ -1,12 +1,16 @@
 import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router";
 
+import LanguageSwitch from "./LanguageSwitch.jsx";
 import Logo from "./Logo.jsx";
-import { ROLE_LABELS, useAuth } from "../lib/auth.jsx";
+import { useAuth } from "../lib/auth.jsx";
+import { useLanguage } from "../lib/i18n.jsx";
 
-// Top bar for signed-in pages: logo, links allowed for the user's role, and Sign Out.
+// Top bar for signed-in pages: logo, links allowed for the user's role,
+// language switch and Sign Out.
 export default function AppHeader() {
   const { user, logout } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [signingOut, setSigningOut] = useState(false);
 
@@ -23,31 +27,35 @@ export default function AppHeader() {
 
   return (
     <header className="bg-white/70 border-b border-brand-border sticky top-0 z-10 backdrop-blur">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
-        <Link to="/" aria-label="LeafGuard AI home">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <Link to="/" aria-label={t("common.homeLink")}>
           <Logo />
         </Link>
 
-        <nav className="flex items-center gap-1 sm:gap-2">
+        <nav className="flex flex-wrap items-center gap-1 sm:gap-2">
           <NavLink to="/" end className={linkClass}>
-            Home
+            {t("nav.home")}
+          </NavLink>
+          <NavLink to="/profile" className={linkClass}>
+            {t("nav.profile")}
           </NavLink>
           {user?.role === "admin" && (
             <NavLink to="/admin/users" className={linkClass}>
-              Users
+              {t("nav.users")}
             </NavLink>
           )}
-          <div className="hidden sm:flex flex-col items-end leading-tight ml-3 mr-1">
+          <div className="hidden md:flex flex-col items-end leading-tight ms-3 me-1">
             <span className="text-sm font-semibold">{user?.full_name}</span>
-            <span className="text-xs text-brand-muted">{ROLE_LABELS[user?.role] ?? ""}</span>
+            <span className="text-xs text-brand-muted">{user ? t(`roles.${user.role}`) : ""}</span>
           </div>
+          <LanguageSwitch />
           <button
             type="button"
             onClick={handleSignOut}
             disabled={signingOut}
             className="text-sm font-semibold px-3 py-2 rounded-xl border border-brand-input-border bg-white hover:bg-brand-surface transition-colors disabled:opacity-60"
           >
-            Sign Out
+            {t("common.signOut")}
           </button>
         </nav>
       </div>
