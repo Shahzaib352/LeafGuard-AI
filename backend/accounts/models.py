@@ -3,7 +3,8 @@ User model for LeafGuard AI.
 
 Users log in with their email address. The fields here are the ones the
 Sprint 1 stories need:
-- AS-01: full name, email, password, privacy notice acceptance date
+- AS-01: full name, email, password, privacy notice acceptance date and
+  the version of the notice that was accepted
 - AS-02: email verified or not
 - AS-05: phone number and preferred language (English or Urdu)
 - AP-02: role (farmer, organisation, expert, admin) and suspend/reactivate
@@ -66,6 +67,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     )
     is_email_verified = models.BooleanField(default=False)
     privacy_accepted_at = models.DateTimeField(null=True, blank=True)
+    privacy_notice_version = models.CharField(max_length=20, blank=True)
 
     # is_active = False means the account is suspended and cannot log in.
     is_active = models.BooleanField(default=True)

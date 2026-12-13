@@ -11,7 +11,7 @@ export default function AuthLayout({ children, showBack = false }) {
   const navigate = useNavigate();
 
   return (
-    <main className="min-h-screen w-full flex flex-col lg:flex-row">
+    <main className="min-h-screen w-full flex flex-col lg:flex-row lg:items-start">
       {/* Left: page content */}
       <section className="w-full lg:w-1/2 min-h-screen flex flex-col justify-between p-6 sm:p-10 lg:p-16 bg-brand-cream">
         <div className="h-10">
@@ -37,7 +37,7 @@ export default function AuthLayout({ children, showBack = false }) {
       </section>
 
       {/* Right: farmer photo (laptop and larger screens only) */}
-      <section className="hidden lg:block lg:w-1/2 relative overflow-hidden bg-brand-primary">
+      <section className="hidden lg:block lg:w-1/2 lg:sticky lg:top-0 lg:h-screen relative overflow-hidden bg-brand-primary">
         <img
           src="/images/farmer.jpg"
           alt="Farmer inspecting crop leaves in a field"

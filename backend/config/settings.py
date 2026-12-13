@@ -108,7 +108,16 @@ AUTH_PASSWORD_VALIDATORS = [
      "OPTIONS": {"min_length": 8}},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+    # LeafGuard AI rule: capital letter, small letter, number and special character.
+    {"NAME": "accounts.validators.PasswordComplexityValidator"},
 ]
+
+# Email verification links stop working after 24 hours (AS-02).
+EMAIL_VERIFICATION_MAX_AGE = 60 * 60 * 24
+
+# Version of the privacy notice shown on the registration page. Change it
+# when the notice text changes, so we know which version each user accepted.
+PRIVACY_NOTICE_VERSION = "1.0"
 
 
 # --- Language and time -----------------------------------------------------
@@ -151,6 +160,13 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
+    # Limits on how often the public forms can be sent from one address,
+    # to slow down spam and guessing.
+    "DEFAULT_THROTTLE_RATES": {
+        "register": "10/hour",
+        "verify_email": "30/hour",
+        "resend_verification": "5/hour",
+    },
 }
 
 

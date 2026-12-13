@@ -17,7 +17,7 @@ class UserAdmin(BaseUserAdmin):
     fieldsets = [
         (None, {"fields": ["email", "password"]}),
         ("Profile", {"fields": ["full_name", "phone", "preferred_language"]}),
-        ("Account", {"fields": ["role", "is_email_verified", "privacy_accepted_at", "is_active"]}),
+        ("Account", {"fields": ["role", "is_email_verified", "privacy_accepted_at", "privacy_notice_version", "is_active"]}),
         ("Admin site access", {"fields": ["is_staff", "is_superuser", "groups", "user_permissions"]}),
         ("Dates", {"fields": ["date_joined", "last_login"]}),
     ]
