@@ -7,8 +7,7 @@ import Logo from "../components/Logo.jsx";
 // backend/config/settings.py so we know which version each user accepted.
 const VERSION = "1.0";
 const EFFECTIVE_DATE = "13 December 2026";
-// TODO: replace with the team's real contact email before the demo.
-const CONTACT_EMAIL = "privacy@leafguard-ai.example";
+const CONTACT_EMAIL = "shahzaibjawaid10@gmail.com";
 
 function Section({ number, title, children }) {
   return (

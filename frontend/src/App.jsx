@@ -1,6 +1,11 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import { BrowserRouter, Route, Routes } from "react-router";
 
+import { GuestOnly, RequireAuth } from "./components/RouteGuards.jsx";
+import { AuthProvider } from "./lib/auth.jsx";
+import AdminUsersPage from "./pages/AdminUsersPage.jsx";
 import CheckEmailPage from "./pages/CheckEmailPage.jsx";
+import HomePage from "./pages/HomePage.jsx";
+import LoginPage from "./pages/LoginPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 import PrivacyNoticePage from "./pages/PrivacyNoticePage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
@@ -8,24 +13,29 @@ import SetupCheckPage from "./pages/SetupCheckPage.jsx";
 import VerifyEmailPage from "./pages/VerifyEmailPage.jsx";
 
 // All pages of the app are listed here. Each story adds its own page.
+// RequireAuth = signed-in users only. GuestOnly = signed-out visitors only.
 export default function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        {/* Until the home page exists, the start address opens registration. */}
-        <Route path="/" element={<Navigate to="/register" replace />} />
-        <Route path="/setup-check" element={<SetupCheckPage />} />
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          {/* Signed-in pages (AS-03) */}
+          <Route path="/" element={<RequireAuth><HomePage /></RequireAuth>} />
+          <Route path="/admin/users" element={<RequireAuth roles={["admin"]}><AdminUsersPage /></RequireAuth>} />
 
-        {/* AS-01 Registration */}
-        <Route path="/register" element={<RegisterPage />} />
-        <Route path="/privacy" element={<PrivacyNoticePage />} />
+          {/* AS-01 Registration and AS-03 Sign in */}
+          <Route path="/register" element={<GuestOnly><RegisterPage /></GuestOnly>} />
+          <Route path="/login" element={<GuestOnly><LoginPage /></GuestOnly>} />
+          <Route path="/privacy" element={<PrivacyNoticePage />} />
 
-        {/* AS-02 Email verification */}
-        <Route path="/check-email" element={<CheckEmailPage />} />
-        <Route path="/verify-email" element={<VerifyEmailPage />} />
+          {/* AS-02 Email verification */}
+          <Route path="/check-email" element={<CheckEmailPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
 
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
-    </BrowserRouter>
+          <Route path="/setup-check" element={<SetupCheckPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }

@@ -61,3 +61,26 @@ class VerifyEmailSerializer(serializers.Serializer):
 
 class ResendVerificationSerializer(serializers.Serializer):
     email = serializers.EmailField(max_length=254)
+
+
+class LoginSerializer(serializers.Serializer):
+    """AS-03: email and password."""
+
+    email = serializers.EmailField(max_length=254)
+    password = serializers.CharField(trim_whitespace=False, max_length=128)
+
+
+class LogoutSerializer(serializers.Serializer):
+    refresh = serializers.CharField()
+
+
+class UserSerializer(serializers.ModelSerializer):
+    """The signed-in user's details, as the app needs them."""
+
+    class Meta:
+        model = User
+        fields = [
+            "id", "email", "full_name", "phone", "role",
+            "preferred_language", "is_email_verified", "date_joined",
+        ]
+        read_only_fields = fields

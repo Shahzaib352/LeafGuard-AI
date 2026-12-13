@@ -192,3 +192,158 @@ class EmailVerificationTests(TestCase):
         response = self.client.post(self.resend_url, {"email": "sana@example.com"}, format="json")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(mail.outbox), 0)
+
+
+class LoginTests(TestCase):
+    """AS-03: secure login, a general error for wrong details, and role-based access."""
+
+    login_url = "/api/auth/login/"
+    me_url = "/api/auth/me/"
+
+    def setUp(self):
+        cache.clear()
+        self.client = APIClient()
+        self.user = User.objects.create_user(
+            email="bilal@example.com", password=STRONG_PASSWORD, full_name="Bilal Ahmed",
+            is_email_verified=True,
+        )
+
+    def login(self, email="bilal@example.com", password=STRONG_PASSWORD):
+        return self.client.post(self.login_url, {"email": email, "password": password}, format="json")
+
+    def test_login_with_valid_details(self):
+        response = self.login()
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertIn("access", data)
+        self.assertIn("refresh", data)
+        self.assertEqual(data["user"]["email"], "bilal@example.com")
+        self.assertEqual(data["user"]["role"], "farmer")
+        self.assertNotIn("password", data["user"])
+        self.user.refresh_from_db()
+        self.assertIsNotNone(self.user.last_login)
+
+    def test_email_is_not_case_sensitive(self):
+        self.assertEqual(self.login(email="Bilal@Example.COM").status_code, 200)
+
+    def test_wrong_password_and_unknown_email_give_same_error(self):
+        wrong_password = self.login(password="Wrong@2026")
+        unknown_email = self.login(email="nobody@example.com")
+        self.assertEqual(wrong_password.status_code, 401)
+        self.assertEqual(unknown_email.status_code, 401)
+        self.assertEqual(wrong_password.json(), unknown_email.json())
+        self.assertEqual(wrong_password.json()["detail"], "Email or password is incorrect.")
+
+    def test_missing_fields_give_same_error(self):
+        response = self.client.post(self.login_url, {"email": "bilal@example.com"}, format="json")
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.json()["code"], "invalid_credentials")
+
+    def test_unverified_user_cannot_log_in(self):
+        self.user.is_email_verified = False
+        self.user.save()
+        response = self.login()
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()["code"], "email_not_verified")
+        self.assertNotIn("access", response.json())
+
+    def test_suspended_user_cannot_log_in(self):
+        self.user.is_active = False
+        self.user.save()
+        response = self.login()
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()["code"], "account_suspended")
+
+    def test_suspended_user_with_wrong_password_gets_general_error(self):
+        self.user.is_active = False
+        self.user.save()
+        response = self.login(password="Wrong@2026")
+        self.assertEqual(response.json()["code"], "invalid_credentials")
+
+    def test_me_needs_login(self):
+        self.assertEqual(self.client.get(self.me_url).status_code, 401)
+
+    def test_me_returns_signed_in_user(self):
+        access = self.login().json()["access"]
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
+        response = self.client.get(self.me_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["full_name"], "Bilal Ahmed")
+
+    def test_access_stops_when_account_is_suspended(self):
+        access = self.login().json()["access"]
+        self.user.is_active = False
+        self.user.save()
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
+        self.assertEqual(self.client.get(self.me_url).status_code, 401)
+
+    def test_refresh_gives_new_access_token(self):
+        refresh = self.login().json()["refresh"]
+        response = self.client.post("/api/auth/token/refresh/", {"refresh": refresh}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("access", response.json())
+
+    def test_logout_cancels_refresh_token(self):
+        refresh = self.login().json()["refresh"]
+        response = self.client.post("/api/auth/logout/", {"refresh": refresh}, format="json")
+        self.assertEqual(response.status_code, 200)
+        again = self.client.post("/api/auth/token/refresh/", {"refresh": refresh}, format="json")
+        self.assertEqual(again.status_code, 401)
+
+    def test_public_pages_ignore_an_old_token(self):
+        self.client.credentials(HTTP_AUTHORIZATION="Bearer not-a-real-token")
+        self.assertEqual(self.client.get("/api/health/").status_code, 200)
+        response = self.client.post("/api/auth/resend-verification/", {"email": "x@example.com"}, format="json")
+        self.assertEqual(response.status_code, 200)
+
+    def test_five_wrong_passwords_pause_the_account(self):
+        for _ in range(5):
+            self.assertEqual(self.login(password="Wrong@2026").status_code, 401)
+        response = self.login()  # even the right password waits now
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response.json()["code"], "too_many_attempts")
+
+    def test_pause_only_affects_that_account(self):
+        User.objects.create_user(
+            email="other@example.com", password=STRONG_PASSWORD, full_name="Other", is_email_verified=True
+        )
+        for _ in range(5):
+            self.login(password="Wrong@2026")
+        self.assertEqual(self.login(email="other@example.com").status_code, 200)
+
+    def test_successful_login_resets_the_count(self):
+        for _ in range(4):
+            self.login(password="Wrong@2026")
+        self.assertEqual(self.login().status_code, 200)
+        for _ in range(4):
+            self.login(password="Wrong@2026")
+        self.assertEqual(self.login().status_code, 200)
+
+    def test_address_limit_blocks_many_requests(self):
+        from unittest import mock
+
+        from rest_framework.throttling import ScopedRateThrottle
+
+        # Use a small limit for the test instead of the real 30 per minute.
+        with mock.patch.object(ScopedRateThrottle, "THROTTLE_RATES", {"login": "3/minute"}):
+            for _ in range(3):
+                self.login(email="nobody@example.com", password="Wrong@2026")
+            self.assertEqual(self.login().status_code, 429)
+
+
+class RolePermissionTests(TestCase):
+    def test_admin_role_permission(self):
+        from rest_framework.test import APIRequestFactory
+
+        from .permissions import IsAdminRole
+
+        factory = APIRequestFactory()
+        farmer = User.objects.create_user(email="f@example.com", password=STRONG_PASSWORD, full_name="Farmer")
+        admin = User.objects.create_user(
+            email="a@example.com", password=STRONG_PASSWORD, full_name="Admin", role=User.Role.ADMIN
+        )
+        request = factory.get("/")
+        request.user = farmer
+        self.assertFalse(IsAdminRole().has_permission(request, None))
+        request.user = admin
+        self.assertTrue(IsAdminRole().has_permission(request, None))

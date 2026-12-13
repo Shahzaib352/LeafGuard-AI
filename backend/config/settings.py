@@ -7,6 +7,7 @@ See .env.example for the list of settings.
 """
 
 import os
+from datetime import timedelta
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -47,6 +48,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     # Third-party
     "rest_framework",
+    "rest_framework_simplejwt.token_blacklist",
     "corsheaders",
     # LeafGuard AI apps
     "core",
@@ -156,6 +158,10 @@ DEFAULT_FROM_EMAIL = os.getenv("DJANGO_DEFAULT_FROM_EMAIL", "LeafGuard AI <no-re
 # --- REST API --------------------------------------------------------------
 
 REST_FRAMEWORK = {
+    # Users prove who they are with a JWT access token (AS-03).
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ],
     # Every endpoint needs a logged-in user unless it says otherwise.
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
@@ -166,7 +172,23 @@ REST_FRAMEWORK = {
         "register": "10/hour",
         "verify_email": "30/hour",
         "resend_verification": "5/hour",
+        "login": "30/minute",
     },
+}
+
+# --- Login sessions (AS-03) ------------------------------------------------
+# After signing in, the app gets two tokens:
+# - an access token, sent with every request, valid for 15 minutes
+# - a refresh token, used to get a new access token, valid for 7 days
+# Signing out cancels the refresh token.
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
+    "UPDATE_LAST_LOGIN": True,
+    "AUTH_HEADER_TYPES": ("Bearer",),
 }
 
 
