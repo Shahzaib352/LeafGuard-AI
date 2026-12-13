@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     # LeafGuard AI apps
     "core",
     "accounts",
+    "audit",
 ]
 
 MIDDLEWARE = [
@@ -168,10 +169,15 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ],
-    # Every endpoint needs a logged-in user unless it says otherwise.
+    # Every endpoint needs a logged-in user unless it says otherwise, and
+    # experts must change their temporary password before using the app.
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
+        "accounts.permissions.PasswordChangeNotRequired",
     ],
+    # Long lists (for example the admin's user list) come in pages of 20.
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "PAGE_SIZE": 20,
     # Limits on how often the public forms can be sent from one address,
     # to slow down spam and guessing.
     "DEFAULT_THROTTLE_RATES": {

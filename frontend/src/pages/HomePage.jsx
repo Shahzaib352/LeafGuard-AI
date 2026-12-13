@@ -8,7 +8,7 @@ import { formatPhone } from "../lib/phone.js";
 const buttonClass =
   "inline-flex items-center justify-center py-3 px-5 rounded-2xl font-bold text-sm bg-brand-primary hover:bg-brand-primary-hover text-white shadow-btn transition";
 
-// First page after signing in (AS-03). The full dashboard comes in a later story.
+// Home page for users (AS-03). Experts and admins have their own dashboards.
 export default function HomePage() {
   const { user } = useAuth();
   const { t } = useLanguage();
@@ -49,15 +49,6 @@ export default function HomePage() {
             </Link>
           </section>
 
-          {user.role === "admin" && (
-            <section className="bg-white border border-brand-input-border rounded-2xl shadow-input p-6">
-              <h2 className="font-bold text-lg mb-2">{t("home.adminTitle")}</h2>
-              <p className="text-sm text-brand-muted mb-5">{t("home.adminText")}</p>
-              <Link to="/admin/users" className={buttonClass}>
-                {t("home.adminButton")}
-              </Link>
-            </section>
-          )}
         </div>
       </main>
     </div>

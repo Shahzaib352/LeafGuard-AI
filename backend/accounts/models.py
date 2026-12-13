@@ -7,8 +7,13 @@ Sprint 1 stories need:
   the version of the notice that was accepted
 - AS-02: email verified or not
 - AS-05: phone number and preferred language (English or Urdu)
-- AP-02: role (farmer, organisation, expert, admin) and suspend/reactivate
-  (is_active)
+- AP-02: role and suspend/reactivate (is_active)
+
+Roles:
+- user:   anyone who registers (farmer, student, ...). Organisation features
+          come from the subscription package, not from the role.
+- expert: plant experts who review cases. Only an admin can create them.
+- admin:  created only with "python manage.py createsuperuser".
 """
 
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
@@ -49,8 +54,7 @@ class UserManager(BaseUserManager):
 
 class User(AbstractBaseUser, PermissionsMixin):
     class Role(models.TextChoices):
-        FARMER = "farmer", "Farmer"
-        ORGANISATION = "organisation", "Organisation"
+        USER = "user", "User"
         EXPERT = "expert", "Expert"
         ADMIN = "admin", "Administrator"
 
@@ -61,13 +65,16 @@ class User(AbstractBaseUser, PermissionsMixin):
     email = models.EmailField("email address", unique=True)
     full_name = models.CharField(max_length=150)
     phone = models.CharField(max_length=20, blank=True)
-    role = models.CharField(max_length=20, choices=Role.choices, default=Role.FARMER)
+    role = models.CharField(max_length=20, choices=Role.choices, default=Role.USER)
     preferred_language = models.CharField(
         max_length=2, choices=Language.choices, default=Language.ENGLISH
     )
     is_email_verified = models.BooleanField(default=False)
     privacy_accepted_at = models.DateTimeField(null=True, blank=True)
     privacy_notice_version = models.CharField(max_length=20, blank=True)
+    # True for an expert account created by an admin with a temporary password.
+    # The expert must choose their own password before using the app.
+    must_change_password = models.BooleanField(default=False)
 
     # is_active = False means the account is suspended and cannot log in.
     is_active = models.BooleanField(default=True)

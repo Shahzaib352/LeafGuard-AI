@@ -1,9 +1,12 @@
 import { BrowserRouter, Route, Routes } from "react-router";
 
 import { GuestOnly, RequireAuth } from "./components/RouteGuards.jsx";
-import { AuthProvider } from "./lib/auth.jsx";
+import { AuthProvider, useAuth } from "./lib/auth.jsx";
+import AdminDashboardPage from "./pages/AdminDashboardPage.jsx";
+import AdminExpertsPage from "./pages/AdminExpertsPage.jsx";
 import AdminUsersPage from "./pages/AdminUsersPage.jsx";
 import CheckEmailPage from "./pages/CheckEmailPage.jsx";
+import ExpertDashboardPage from "./pages/ExpertDashboardPage.jsx";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
@@ -12,8 +15,17 @@ import PrivacyNoticePage from "./pages/PrivacyNoticePage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 import ResetPasswordPage from "./pages/ResetPasswordPage.jsx";
+import SetPasswordPage from "./pages/SetPasswordPage.jsx";
 import SetupCheckPage from "./pages/SetupCheckPage.jsx";
 import VerifyEmailPage from "./pages/VerifyEmailPage.jsx";
+
+// The start page depends on the role: users, experts and admins each have their own.
+function RoleHome() {
+  const { user } = useAuth();
+  if (user.role === "admin") return <AdminDashboardPage />;
+  if (user.role === "expert") return <ExpertDashboardPage />;
+  return <HomePage />;
+}
 
 // All pages of the app are listed here. Each story adds its own page.
 // RequireAuth = signed-in users only. GuestOnly = signed-out visitors only.
@@ -22,10 +34,14 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          {/* Signed-in pages (AS-03) */}
-          <Route path="/" element={<RequireAuth><HomePage /></RequireAuth>} />
+          {/* Signed-in pages (AS-03, AS-05) */}
+          <Route path="/" element={<RequireAuth><RoleHome /></RequireAuth>} />
           <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
+          <Route path="/set-password" element={<RequireAuth passwordChangePage><SetPasswordPage /></RequireAuth>} />
+
+          {/* Admin only (AP-02 and expert accounts) */}
           <Route path="/admin/users" element={<RequireAuth roles={["admin"]}><AdminUsersPage /></RequireAuth>} />
+          <Route path="/admin/experts" element={<RequireAuth roles={["admin"]}><AdminExpertsPage /></RequireAuth>} />
 
           {/* AS-01 Registration and AS-03 Sign in */}
           <Route path="/register" element={<GuestOnly><RegisterPage /></GuestOnly>} />

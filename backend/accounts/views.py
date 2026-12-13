@@ -287,7 +287,9 @@ class ChangePasswordView(APIView):
         serializer.is_valid(raise_exception=True)
 
         user.set_password(serializer.validated_data["new_password"])
-        user.save(update_fields=["password"])
+        # An expert who had a temporary password can now use the app.
+        user.must_change_password = False
+        user.save(update_fields=["password", "must_change_password"])
 
         for outstanding in OutstandingToken.objects.filter(user=user):
             BlacklistedToken.objects.get_or_create(token=outstanding)

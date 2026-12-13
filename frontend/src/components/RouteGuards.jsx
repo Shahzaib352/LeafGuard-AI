@@ -28,15 +28,19 @@ function NotAllowed() {
 }
 
 /**
- * Pages that need a signed-in user. roles (optional) limits the page to
- * certain roles, for example roles={["admin"]}. (AS-03)
+ * Pages that need a signed-in user (AS-03).
+ * roles (optional) limits the page to certain roles, for example roles={["admin"]}.
+ * An expert who still has the temporary password from the admin is sent to
+ * the "choose your own password" page first.
  */
-export function RequireAuth({ children, roles }) {
+export function RequireAuth({ children, roles, passwordChangePage = false }) {
   const { user, loading } = useAuth();
   const location = useLocation();
 
   if (loading) return <FullPageLoading />;
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  if (user.must_change_password && !passwordChangePage) return <Navigate to="/set-password" replace />;
+  if (!user.must_change_password && passwordChangePage) return <Navigate to="/" replace />;
   if (roles && !roles.includes(user.role)) return <NotAllowed />;
   return children;
 }

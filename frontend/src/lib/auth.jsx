@@ -80,6 +80,8 @@ export function AuthProvider({ children }) {
       new_password: newPassword,
     });
     setTokens(data.access, data.refresh);
+    // An expert's temporary password has now been replaced.
+    setUser((current) => (current ? { ...current, must_change_password: false } : current));
     return data;
   }, []);
 

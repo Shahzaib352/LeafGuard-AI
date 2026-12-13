@@ -6,6 +6,13 @@ import Logo from "./Logo.jsx";
 import { useAuth } from "../lib/auth.jsx";
 import { useLanguage } from "../lib/i18n.jsx";
 
+// Links in the top bar for each role.
+const LINKS = {
+  user: [["/", "nav.home"], ["/profile", "nav.profile"]],
+  expert: [["/", "nav.dashboard"], ["/profile", "nav.profile"]],
+  admin: [["/", "nav.dashboard"], ["/admin/users", "nav.users"], ["/admin/experts", "nav.experts"], ["/profile", "nav.profile"]],
+};
+
 // Top bar for signed-in pages: logo, links allowed for the user's role,
 // language switch and Sign Out.
 export default function AppHeader() {
@@ -27,23 +34,17 @@ export default function AppHeader() {
 
   return (
     <header className="bg-white/70 border-b border-brand-border sticky top-0 z-10 backdrop-blur">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
         <Link to="/" aria-label={t("common.homeLink")}>
           <Logo />
         </Link>
 
         <nav className="flex flex-wrap items-center gap-1 sm:gap-2">
-          <NavLink to="/" end className={linkClass}>
-            {t("nav.home")}
-          </NavLink>
-          <NavLink to="/profile" className={linkClass}>
-            {t("nav.profile")}
-          </NavLink>
-          {user?.role === "admin" && (
-            <NavLink to="/admin/users" className={linkClass}>
-              {t("nav.users")}
+          {(LINKS[user?.role] || LINKS.user).map(([to, key]) => (
+            <NavLink key={to} to={to} end={to === "/"} className={linkClass}>
+              {t(key)}
             </NavLink>
-          )}
+          ))}
           <div className="hidden md:flex flex-col items-end leading-tight ms-3 me-1">
             <span className="text-sm font-semibold">{user?.full_name}</span>
             <span className="text-xs text-brand-muted">{user ? t(`roles.${user.role}`) : ""}</span>

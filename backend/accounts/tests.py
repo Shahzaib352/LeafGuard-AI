@@ -19,7 +19,7 @@ class UserModelTests(TestCase):
         )
         self.assertEqual(user.email, "farmer@example.com")
         self.assertTrue(user.check_password("StrongPass123"))
-        self.assertEqual(user.role, User.Role.FARMER)
+        self.assertEqual(user.role, User.Role.USER)
         self.assertEqual(user.preferred_language, User.Language.ENGLISH)
         self.assertFalse(user.is_email_verified)
         self.assertTrue(user.is_active)
@@ -68,7 +68,7 @@ class RegistrationTests(TestCase):
         self.assertFalse(user.is_email_verified)
         self.assertIsNotNone(user.privacy_accepted_at)
         self.assertEqual(user.privacy_notice_version, settings.PRIVACY_NOTICE_VERSION)
-        self.assertEqual(user.role, User.Role.FARMER)
+        self.assertEqual(user.role, User.Role.USER)
 
     def test_email_is_saved_in_lowercase(self):
         self.register(email="Ali.Raza@Example.COM")
@@ -218,7 +218,7 @@ class LoginTests(TestCase):
         self.assertIn("access", data)
         self.assertIn("refresh", data)
         self.assertEqual(data["user"]["email"], "bilal@example.com")
-        self.assertEqual(data["user"]["role"], "farmer")
+        self.assertEqual(data["user"]["role"], "user")
         self.assertNotIn("password", data["user"])
         self.user.refresh_from_db()
         self.assertIsNotNone(self.user.last_login)
@@ -589,7 +589,7 @@ class ProfileTests(TestCase):
         self.patch({"email": "other@example.com", "role": "admin"})
         self.user.refresh_from_db()
         self.assertEqual(self.user.email, "zara@example.com")
-        self.assertEqual(self.user.role, "farmer")
+        self.assertEqual(self.user.role, "user")
 
     def test_profile_needs_login(self):
         self.client.credentials()
@@ -625,3 +625,222 @@ class ProfileTests(TestCase):
         self.assertIn("password_no_upper", weak.json()["error_codes"]["new_password"])
         same = self.change_password(STRONG_PASSWORD, STRONG_PASSWORD)
         self.assertEqual(same.json()["error_codes"]["new_password"], ["same_password"])
+
+
+class RoleMigrationTests(TestCase):
+    def test_new_accounts_are_users(self):
+        user = User.objects.create_user(email="new@example.com", password=STRONG_PASSWORD, full_name="New Person")
+        self.assertEqual(user.role, "user")
+        self.assertEqual([c[0] for c in User.Role.choices], ["user", "expert", "admin"])
+
+
+class AdminManagementTests(TestCase):
+    """AP-02 and expert accounts: only admins can manage users and experts."""
+
+    def setUp(self):
+        cache.clear()
+        self.client = APIClient()
+        self.admin = User.objects.create_superuser(
+            email="shahzaib@example.com", password=STRONG_PASSWORD, full_name="Shahzaib Jawaid"
+        )
+        self.ali = User.objects.create_user(
+            email="ali@example.com", password=STRONG_PASSWORD, full_name="Ali Raza", is_email_verified=True
+        )
+        self.sara = User.objects.create_user(
+            email="sara@example.com", password=STRONG_PASSWORD, full_name="Sara Malik", is_email_verified=True
+        )
+        self.sign_in_as(self.admin)
+
+    def sign_in_as(self, user, password=STRONG_PASSWORD):
+        self.client.credentials()
+        data = self.client.post(
+            "/api/auth/login/", {"email": user.email, "password": password}, format="json"
+        ).json()
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {data['access']}")
+        return data
+
+    def create_expert(self, **changes):
+        data = {"full_name": "Dr Hamza", "email": "hamza.expert@example.com", "phone": "0301 2345678",
+                "temporary_password": "Temp#Pass2026"}
+        data.update(changes)
+        return self.client.post("/api/admin/experts/", data, format="json")
+
+    # --- access ---
+
+    def test_users_and_experts_cannot_use_admin_pages(self):
+        self.sign_in_as(self.ali)
+        for url in ["/api/admin/stats/", "/api/admin/users/"]:
+            self.assertEqual(self.client.get(url).status_code, 403)
+        self.assertEqual(self.create_expert().status_code, 403)
+        self.client.credentials()
+        self.assertEqual(self.client.get("/api/admin/users/").status_code, 401)
+
+    def test_nobody_can_make_themselves_admin_or_expert(self):
+        self.sign_in_as(self.ali)
+        self.client.patch("/api/auth/me/", {"role": "admin"}, format="json")
+        self.client.patch("/api/auth/me/", {"role": "expert"}, format="json")
+        self.ali.refresh_from_db()
+        self.assertEqual(self.ali.role, "user")
+
+    # --- AP-02: search and filters ---
+
+    def test_list_hides_admins(self):
+        emails = [u["email"] for u in self.client.get("/api/admin/users/").json()["results"]]
+        self.assertIn("ali@example.com", emails)
+        self.assertNotIn("shahzaib@example.com", emails)
+
+    def test_search_by_name_or_email(self):
+        by_name = self.client.get("/api/admin/users/?search=sara").json()["results"]
+        by_email = self.client.get("/api/admin/users/?search=ALI@EXAMPLE").json()["results"]
+        self.assertEqual([u["email"] for u in by_name], ["sara@example.com"])
+        self.assertEqual([u["email"] for u in by_email], ["ali@example.com"])
+
+    def test_filter_by_role_and_status(self):
+        self.create_expert()
+        self.client.post(f"/api/admin/users/{self.sara.pk}/suspend/", {}, format="json")
+        experts = self.client.get("/api/admin/users/?role=expert").json()["results"]
+        suspended = self.client.get("/api/admin/users/?status=suspended").json()["results"]
+        self.assertEqual([u["email"] for u in experts], ["hamza.expert@example.com"])
+        self.assertEqual([u["email"] for u in suspended], ["sara@example.com"])
+
+    def test_stats(self):
+        self.create_expert()
+        self.client.post(f"/api/admin/users/{self.ali.pk}/suspend/", {}, format="json")
+        self.assertEqual(self.client.get("/api/admin/stats/").json(), {"users": 2, "experts": 1, "suspended": 1})
+
+    # --- AP-02: suspend and reactivate ---
+
+    def test_suspend_blocks_sign_in_and_signs_out_everywhere(self):
+        session = self.client.post(
+            "/api/auth/login/", {"email": "ali@example.com", "password": STRONG_PASSWORD}, format="json"
+        ).json()
+        response = self.client.post(
+            f"/api/admin/users/{self.ali.pk}/suspend/", {"reason": "Spam uploads"}, format="json"
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.json()["is_active"])
+
+        self.client.credentials()
+        login = self.client.post(
+            "/api/auth/login/", {"email": "ali@example.com", "password": STRONG_PASSWORD}, format="json"
+        )
+        self.assertEqual(login.json()["code"], "account_suspended")
+        renew = self.client.post("/api/auth/token/refresh/", {"refresh": session["refresh"]}, format="json")
+        self.assertEqual(renew.status_code, 401)
+
+    def test_suspend_and_reactivate_are_recorded_in_audit_log(self):
+        from audit.models import AuditLog
+
+        self.client.post(f"/api/admin/users/{self.ali.pk}/suspend/", {"reason": "Spam uploads"}, format="json")
+        self.client.post(f"/api/admin/users/{self.ali.pk}/reactivate/", {}, format="json")
+        entries = list(AuditLog.objects.order_by("created_at").values_list("action", "actor_email", "target_email", "reason"))
+        self.assertEqual(entries, [
+            ("user_suspended", "shahzaib@example.com", "ali@example.com", "Spam uploads"),
+            ("user_reactivated", "shahzaib@example.com", "ali@example.com", ""),
+        ])
+        self.client.credentials()
+        login = self.client.post(
+            "/api/auth/login/", {"email": "ali@example.com", "password": STRONG_PASSWORD}, format="json"
+        )
+        self.assertEqual(login.status_code, 200)
+
+    def test_admin_accounts_cannot_be_suspended_here(self):
+        other_admin = User.objects.create_superuser(email="admin2@example.com", password=STRONG_PASSWORD, full_name="Admin Two")
+        for target in [self.admin, other_admin]:
+            response = self.client.post(f"/api/admin/users/{target.pk}/suspend/", {}, format="json")
+            self.assertEqual(response.status_code, 404)
+
+    def test_any_admin_can_manage(self):
+        other_admin = User.objects.create_superuser(email="admin2@example.com", password=STRONG_PASSWORD, full_name="Admin Two")
+        self.sign_in_as(other_admin)
+        self.assertEqual(self.client.get("/api/admin/users/").status_code, 200)
+
+    # --- Expert accounts ---
+
+    def test_create_expert(self):
+        response = self.create_expert()
+        self.assertEqual(response.status_code, 201)
+        expert = User.objects.get(email="hamza.expert@example.com")
+        self.assertEqual(expert.role, "expert")
+        self.assertTrue(expert.is_email_verified)
+        self.assertTrue(expert.must_change_password)
+        self.assertEqual(expert.phone, "+923012345678")
+        self.assertNotIn("Temp#Pass2026", str(response.json()))
+
+    def test_expert_checks(self):
+        taken = self.create_expert(email="ali@example.com")
+        self.assertEqual(taken.json()["error_codes"]["email"], ["email_taken"])
+        weak = self.create_expert(temporary_password="weak")
+        self.assertIn("password_no_upper", weak.json()["error_codes"]["temporary_password"])
+        phone = self.create_expert(phone="123")
+        self.assertEqual(phone.json()["error_codes"]["phone"], ["invalid_phone"])
+
+    def test_expert_must_change_temporary_password_first(self):
+        self.create_expert()
+        expert = User.objects.get(email="hamza.expert@example.com")
+        data = self.sign_in_as(expert, "Temp#Pass2026")
+        self.assertTrue(data["user"]["must_change_password"])
+        self.assertEqual(data["user"]["role"], "expert")
+        # A page protected by the default rule waits until the password is changed.
+        from rest_framework.test import APIRequestFactory
+
+        from .permissions import PasswordChangeNotRequired
+
+        request = APIRequestFactory().get("/")
+        request.user = expert
+        self.assertFalse(PasswordChangeNotRequired().has_permission(request, None))
+        # Who-am-I still works, and changing the password clears the rule.
+        self.assertEqual(self.client.get("/api/auth/me/").status_code, 200)
+        changed = self.client.post(
+            "/api/auth/change-password/",
+            {"current_password": "Temp#Pass2026", "new_password": "Expert#Own2027"},
+            format="json",
+        )
+        self.assertEqual(changed.status_code, 200)
+        expert.refresh_from_db()
+        self.assertFalse(expert.must_change_password)
+        request.user = expert
+        self.assertTrue(PasswordChangeNotRequired().has_permission(request, None))
+
+    def test_admin_edits_expert_but_not_password(self):
+        self.create_expert()
+        expert = User.objects.get(email="hamza.expert@example.com")
+        response = self.client.patch(
+            f"/api/admin/experts/{expert.pk}/",
+            {"full_name": "Dr Hamza Ali", "email": "Hamza.Ali@Example.com", "password": "Hacked#2026"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        expert.refresh_from_db()
+        self.assertEqual(expert.full_name, "Dr Hamza Ali")
+        self.assertEqual(expert.email, "hamza.ali@example.com")
+        self.assertTrue(expert.check_password("Temp#Pass2026"))
+        from audit.models import AuditLog
+
+        entry = AuditLog.objects.get(action="expert_updated")
+        self.assertEqual(entry.details["changes"]["full_name"], ["Dr Hamza", "Dr Hamza Ali"])
+
+    def test_only_experts_can_be_edited_or_deleted_here(self):
+        self.assertEqual(self.client.patch(f"/api/admin/experts/{self.ali.pk}/", {"full_name": "X Y"}, format="json").status_code, 404)
+        self.assertEqual(self.client.delete(f"/api/admin/experts/{self.ali.pk}/").status_code, 404)
+        self.assertEqual(self.client.delete(f"/api/admin/experts/{self.admin.pk}/").status_code, 404)
+
+    def test_delete_expert(self):
+        from audit.models import AuditLog
+
+        self.create_expert()
+        expert = User.objects.get(email="hamza.expert@example.com")
+        response = self.client.delete(f"/api/admin/experts/{expert.pk}/", {"reason": "Left the project"}, format="json")
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(User.objects.filter(email="hamza.expert@example.com").exists())
+        entry = AuditLog.objects.get(action="expert_deleted")
+        self.assertEqual(entry.target_email, "hamza.expert@example.com")
+        self.assertIsNone(entry.target)
+        self.assertEqual(entry.reason, "Left the project")
+
+    def test_suspend_expert(self):
+        self.create_expert()
+        expert = User.objects.get(email="hamza.expert@example.com")
+        self.assertEqual(self.client.post(f"/api/admin/users/{expert.pk}/suspend/", {}, format="json").status_code, 200)
+        expert.refresh_from_db()
+        self.assertFalse(expert.is_active)

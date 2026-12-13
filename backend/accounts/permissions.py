@@ -18,4 +18,19 @@ class IsAdminRole(HasRole):
 
 
 class IsExpertRole(HasRole):
-    allowed_roles = ("expert", "admin")
+    allowed_roles = ("expert",)
+
+
+class PasswordChangeNotRequired(BasePermission):
+    """
+    Blocks an expert who still has the temporary password an admin gave them.
+    Only the endpoints for "who am I", changing the password and signing out
+    stay open until they choose their own password.
+    """
+
+    message = "Please choose your own password first."
+    code = "password_change_required"
+
+    def has_permission(self, request, view):
+        user = request.user
+        return not (user and user.is_authenticated and user.must_change_password)
