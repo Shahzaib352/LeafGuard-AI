@@ -1,0 +1,90 @@
+"""
+Crops, farms and fields (FM-01, FM-02).
+
+- Crop:  the supported crops. Stored in the database so the list can be
+         changed from the admin site without changing code.
+- Farm:  belongs to one user; has a name and an optional area or village.
+- Field: a plot on a farm with its crop, area and planting date, and an
+         optional approximate location.
+"""
+
+from decimal import ROUND_HALF_UP, Decimal
+
+from django.conf import settings
+from django.db import models
+
+
+class Crop(models.Model):
+    code = models.SlugField(max_length=30, unique=True)
+    name_en = models.CharField("name (English)", max_length=60)
+    name_ur = models.CharField("name (Urdu)", max_length=60)
+    is_active = models.BooleanField(default=True, help_text="Only active crops can be chosen.")
+    sort_order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["sort_order", "name_en"]
+
+    def __str__(self):
+        return self.name_en
+
+
+class Farm(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="farms")
+    name = models.CharField(max_length=100)
+    area_or_village = models.CharField(max_length=150, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class AreaUnit(models.TextChoices):
+    ACRE = "acre", "Acre"
+    KANAL = "kanal", "Kanal"
+    MARLA = "marla", "Marla"
+    SQUARE_FEET = "sq_ft", "Square feet"
+
+
+# How many acres one unit is. Punjab revenue standard:
+# 1 acre = 8 kanal = 160 marla = 43,560 square feet (1 marla = 272.25 sq ft).
+ACRES_PER_UNIT = {
+    AreaUnit.ACRE: Decimal("1"),
+    AreaUnit.KANAL: Decimal("1") / Decimal("8"),
+    AreaUnit.MARLA: Decimal("1") / Decimal("160"),
+    AreaUnit.SQUARE_FEET: Decimal("1") / Decimal("43560"),
+}
+
+
+def to_acres(value, unit):
+    return (Decimal(value) * ACRES_PER_UNIT[unit]).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+
+
+class Field(models.Model):
+    farm = models.ForeignKey(Farm, on_delete=models.CASCADE, related_name="fields")
+    name = models.CharField(max_length=100)
+    crop = models.ForeignKey(Crop, on_delete=models.PROTECT, related_name="fields")
+    # The area as the farmer entered it, and the same area in acres for totals.
+    area_value = models.DecimalField(max_digits=12, decimal_places=2)
+    area_unit = models.CharField(max_length=10, choices=AreaUnit.choices, default=AreaUnit.ACRE)
+    area_acres = models.DecimalField(max_digits=12, decimal_places=4, editable=False)
+    planting_date = models.DateField()
+    # Optional, approximate location only: rounded to 2 decimal places (about 1 km).
+    village = models.CharField(max_length=150, blank=True)
+    latitude = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def save(self, *args, **kwargs):
+        self.area_acres = to_acres(self.area_value, self.area_unit)
+        return super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.farm} / {self.name}"

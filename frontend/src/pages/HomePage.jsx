@@ -49,6 +49,13 @@ export default function HomePage() {
             </Link>
           </section>
 
+          <section className="bg-white border border-brand-input-border rounded-2xl shadow-input p-6 flex flex-col">
+            <h2 className="font-bold text-lg mb-2">{t("home.farmsTitle")}</h2>
+            <p className="text-sm text-brand-muted mb-6 flex-1">{t("home.farmsText")}</p>
+            <Link to="/farms" className={`${buttonClass} self-start`}>
+              {t("home.farmsButton")}
+            </Link>
+          </section>
         </div>
       </main>
     </div>

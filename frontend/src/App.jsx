@@ -7,6 +7,8 @@ import AdminExpertsPage from "./pages/AdminExpertsPage.jsx";
 import AdminUsersPage from "./pages/AdminUsersPage.jsx";
 import CheckEmailPage from "./pages/CheckEmailPage.jsx";
 import ExpertDashboardPage from "./pages/ExpertDashboardPage.jsx";
+import FarmDetailPage from "./pages/FarmDetailPage.jsx";
+import FarmsPage from "./pages/FarmsPage.jsx";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
@@ -38,6 +40,10 @@ export default function App() {
           <Route path="/" element={<RequireAuth><RoleHome /></RequireAuth>} />
           <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
           <Route path="/set-password" element={<RequireAuth passwordChangePage><SetPasswordPage /></RequireAuth>} />
+
+          {/* Users only: farms and fields (FM-01, FM-02) */}
+          <Route path="/farms" element={<RequireAuth roles={["user"]}><FarmsPage /></RequireAuth>} />
+          <Route path="/farms/:farmId" element={<RequireAuth roles={["user"]}><FarmDetailPage /></RequireAuth>} />
 
           {/* Admin only (AP-02 and expert accounts) */}
           <Route path="/admin/users" element={<RequireAuth roles={["admin"]}><AdminUsersPage /></RequireAuth>} />

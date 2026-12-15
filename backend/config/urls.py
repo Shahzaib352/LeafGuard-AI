@@ -15,6 +15,7 @@ urlpatterns = [
     path("api/", include("core.urls")),
     path("api/auth/", include("accounts.urls")),
     path("api/admin/", include("accounts.admin_urls")),
+    path("api/", include("farms.urls")),
 ]
 
 # Serve uploaded images while developing on a laptop.
