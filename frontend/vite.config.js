@@ -7,9 +7,11 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     port: 5173,
-    // While developing, calls to /api/... are forwarded to the Django backend.
+    // While developing, calls to /api/... and uploaded photos in /media/...
+    // are forwarded to the Django backend.
     proxy: {
       "/api": "http://127.0.0.1:8000",
+      "/media": "http://127.0.0.1:8000",
     },
   },
 });

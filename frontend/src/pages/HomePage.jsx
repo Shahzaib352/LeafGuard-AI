@@ -31,6 +31,21 @@ export default function HomePage() {
           {t("home.signedInAs")} <span className="font-semibold text-brand-dark">{user.full_name}</span>
         </p>
 
+        <section className="bg-brand-primary text-white rounded-2xl shadow-btn p-6 sm:p-8 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div>
+            <h2 className="font-bold text-xl sm:text-2xl mb-1">{t("home.scanTitle")}</h2>
+            <p className="text-white/80 text-sm">{t("home.scanText")}</p>
+          </div>
+          <div className="flex flex-wrap gap-3 shrink-0">
+            <Link to="/scan/new" className="inline-flex items-center justify-center py-3 px-5 rounded-2xl font-bold text-sm bg-white text-brand-primary hover:bg-brand-cream transition">
+              {t("home.scanButton")}
+            </Link>
+            <Link to="/scans" className="inline-flex items-center justify-center py-3 px-5 rounded-2xl font-bold text-sm border border-white/40 hover:bg-white/10 transition">
+              {t("home.historyButton")}
+            </Link>
+          </div>
+        </section>
+
         <div className="grid gap-5 md:grid-cols-2">
           <section className="bg-white border border-brand-input-border rounded-2xl shadow-input p-6">
             <h2 className="font-bold text-lg mb-4">{t("home.account")}</h2>

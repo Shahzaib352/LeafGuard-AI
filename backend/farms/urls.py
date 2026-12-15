@@ -7,5 +7,6 @@ urlpatterns = [
     path("farms/", views.FarmListCreateView.as_view(), name="farm-list"),
     path("farms/<int:pk>/", views.FarmDetailView.as_view(), name="farm-detail"),
     path("farms/<int:farm_id>/fields/", views.FieldListCreateView.as_view(), name="field-list"),
+    path("fields/", views.MyFieldsView.as_view(), name="my-fields"),
     path("fields/<int:pk>/", views.FieldDetailView.as_view(), name="field-detail"),
 ]

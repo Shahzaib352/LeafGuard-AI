@@ -21,11 +21,12 @@ class CropSerializer(serializers.ModelSerializer):
 class FieldSerializer(serializers.ModelSerializer):
     crop = serializers.PrimaryKeyRelatedField(queryset=Crop.objects.filter(is_active=True))
     crop_detail = CropSerializer(source="crop", read_only=True)
+    farm_name = serializers.CharField(source="farm.name", read_only=True)
 
     class Meta:
         model = Field
         fields = [
-            "id", "farm", "name", "crop", "crop_detail", "area_value", "area_unit", "area_acres",
+            "id", "farm", "farm_name", "name", "crop", "crop_detail", "area_value", "area_unit", "area_acres",
             "planting_date", "village", "latitude", "longitude", "created_at", "updated_at",
         ]
         read_only_fields = ["id", "farm", "area_acres", "created_at", "updated_at"]

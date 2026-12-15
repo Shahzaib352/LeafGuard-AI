@@ -9,16 +9,25 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
 export const SIGNED_OUT_EVENT = "leafguard:signed-out";
 
 function send(path, { method, body, headers }, accessToken) {
+  // Photos are sent as a form (FormData); everything else as JSON.
+  const isForm = body instanceof FormData;
   return fetch(`${API_BASE_URL}${path}`, {
     method,
     headers: {
       Accept: "application/json",
-      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+      ...(body !== undefined && !isForm ? { "Content-Type": "application/json" } : {}),
       ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       ...headers,
     },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
   });
+}
+
+// Full address of an uploaded photo. On the laptop photos come from the
+// backend's /media/ folder; on AWS they will come from S3 (a full https address).
+export function mediaUrl(url) {
+  if (!url) return "";
+  return /^https?:\/\//.test(url) ? url : `${API_BASE_URL}${url}`;
 }
 
 // Gets a new access token with the refresh token. If several requests need a

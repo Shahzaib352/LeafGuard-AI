@@ -8,7 +8,7 @@ import { useLanguage } from "../lib/i18n.jsx";
 
 // Links in the top bar for each role.
 const LINKS = {
-  user: [["/", "nav.home"], ["/farms", "nav.farms"], ["/profile", "nav.profile"]],
+  user: [["/", "nav.home"], ["/scan/new", "nav.newScan"], ["/scans", "nav.scans"], ["/farms", "nav.farms"], ["/profile", "nav.profile"]],
   expert: [["/", "nav.dashboard"], ["/profile", "nav.profile"]],
   admin: [["/", "nav.dashboard"], ["/admin/users", "nav.users"], ["/admin/experts", "nav.experts"], ["/profile", "nav.profile"]],
 };

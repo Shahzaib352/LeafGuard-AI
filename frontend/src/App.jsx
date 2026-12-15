@@ -12,11 +12,14 @@ import FarmsPage from "./pages/FarmsPage.jsx";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
+import NewScanPage from "./pages/NewScanPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 import PrivacyNoticePage from "./pages/PrivacyNoticePage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 import ResetPasswordPage from "./pages/ResetPasswordPage.jsx";
+import ScanDetailPage from "./pages/ScanDetailPage.jsx";
+import ScansPage from "./pages/ScansPage.jsx";
 import SetPasswordPage from "./pages/SetPasswordPage.jsx";
 import SetupCheckPage from "./pages/SetupCheckPage.jsx";
 import VerifyEmailPage from "./pages/VerifyEmailPage.jsx";
@@ -44,6 +47,11 @@ export default function App() {
           {/* Users only: farms and fields (FM-01, FM-02) */}
           <Route path="/farms" element={<RequireAuth roles={["user"]}><FarmsPage /></RequireAuth>} />
           <Route path="/farms/:farmId" element={<RequireAuth roles={["user"]}><FarmDetailPage /></RequireAuth>} />
+
+          {/* Users only: leaf scans (DD-01, DD-02, DD-03, FM-03) */}
+          <Route path="/scan/new" element={<RequireAuth roles={["user"]}><NewScanPage /></RequireAuth>} />
+          <Route path="/scans" element={<RequireAuth roles={["user"]}><ScansPage /></RequireAuth>} />
+          <Route path="/scans/:scanId" element={<RequireAuth roles={["user"]}><ScanDetailPage /></RequireAuth>} />
 
           {/* Admin only (AP-02 and expert accounts) */}
           <Route path="/admin/users" element={<RequireAuth roles={["admin"]}><AdminUsersPage /></RequireAuth>} />

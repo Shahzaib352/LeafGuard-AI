@@ -6,6 +6,7 @@ GET, POST     /api/farms/                   my farms / add a farm
 GET, PATCH,   /api/farms/<id>/              one farm with its fields / edit / delete
   DELETE
 GET, POST     /api/farms/<id>/fields/       fields of a farm / add a field
+GET           /api/fields/                  all my fields, with their farm (for the scan form)
 GET, PATCH,   /api/fields/<id>/             one field / edit / delete
   DELETE
 
@@ -67,6 +68,15 @@ class FieldListCreateView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         serializer.save(farm=self.get_farm())
+
+
+class MyFieldsView(generics.ListAPIView):
+    permission_classes = USER_ONLY
+    serializer_class = FieldSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        return Field.objects.filter(farm__owner=self.request.user).select_related("crop", "farm").order_by("farm__name", "name")
 
 
 class FieldDetailView(generics.RetrieveUpdateDestroyAPIView):
