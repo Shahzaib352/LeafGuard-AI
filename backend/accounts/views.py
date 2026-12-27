@@ -47,7 +47,7 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from audit.models import AuditLog
+from audit.models import AuditLog, record
 from farms.permissions import IsUserRole
 from scans.models import Scan
 
@@ -224,6 +224,7 @@ class LoginView(APIView):
 
         refresh = RefreshToken.for_user(user)
         update_last_login(None, user)
+        record(user, AuditLog.Action.LOGIN)  # AP-09
         return Response({
             "access": str(refresh.access_token),
             "refresh": str(refresh),

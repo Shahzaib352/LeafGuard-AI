@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 
 import AppHeader from "../components/AppHeader.jsx";
 import Button from "../components/Button.jsx";
@@ -106,7 +106,10 @@ export default function NewScanPage() {
       <AppHeader />
       <main className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
         <h1 className="text-3xl sm:text-4xl font-bold tracking-tight mb-2">{t("scan.title")}</h1>
-        <p className="text-brand-muted mb-8">{t("scan.subtitle")}</p>
+        <p className="text-brand-muted mb-8">
+          {t("scan.subtitle")}{" "}
+          <Link to="/model-info" className="font-semibold text-brand-primary hover:underline">{t("scan.whatCanItDetect")}</Link>
+        </p>
 
         <form onSubmit={handleSubmit} noValidate className="space-y-6">
           {formError && <StatusMessage tone="error">{friendlyError(formError, i18n)}</StatusMessage>}

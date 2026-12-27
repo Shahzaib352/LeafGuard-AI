@@ -67,6 +67,13 @@ export default function AdminDashboardPage() {
               {t("adminDash.open")}
             </Link>
           </section>
+          <section className={card}>
+            <h2 className="font-bold text-lg mb-2">{t("adminDash.auditTitle")}</h2>
+            <p className="text-sm text-brand-muted mb-5">{t("adminDash.auditText")}</p>
+            <Link to="/admin/audit" className={buttonClass}>
+              {t("adminDash.open")}
+            </Link>
+          </section>
         </div>
       </main>
     </div>

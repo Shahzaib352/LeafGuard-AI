@@ -733,7 +733,7 @@ class AdminManagementTests(TestCase):
 
         self.client.post(f"/api/admin/users/{self.ali.pk}/suspend/", {"reason": "Spam uploads"}, format="json")
         self.client.post(f"/api/admin/users/{self.ali.pk}/reactivate/", {}, format="json")
-        entries = list(AuditLog.objects.order_by("created_at").values_list("action", "actor_email", "target_email", "reason"))
+        entries = list(AuditLog.objects.exclude(action="login").order_by("created_at").values_list("action", "actor_email", "target_email", "reason"))
         self.assertEqual(entries, [
             ("user_suspended", "shahzaib@example.com", "ali@example.com", "Spam uploads"),
             ("user_reactivated", "shahzaib@example.com", "ali@example.com", ""),

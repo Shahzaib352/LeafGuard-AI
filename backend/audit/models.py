@@ -12,6 +12,7 @@ from django.db import models
 
 class AuditLog(models.Model):
     class Action(models.TextChoices):
+        LOGIN = "login", "Signed in"
         USER_SUSPENDED = "user_suspended", "Account suspended"
         USER_REACTIVATED = "user_reactivated", "Account reactivated"
         EXPERT_CREATED = "expert_created", "Expert account created"
