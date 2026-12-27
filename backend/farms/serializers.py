@@ -7,7 +7,7 @@ from django.db.models import Sum
 from django.utils import timezone
 from rest_framework import serializers
 
-from .models import AreaUnit, Crop, Farm, Field, to_acres
+from .models import AreaUnit, Crop, Disease, Farm, Field, to_acres
 
 MAX_ACRES = Decimal("100000")
 
@@ -16,6 +16,12 @@ class CropSerializer(serializers.ModelSerializer):
     class Meta:
         model = Crop
         fields = ["id", "code", "name_en", "name_ur"]
+
+
+class DiseaseSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Disease
+        fields = ["id", "crop", "code", "name_en", "name_ur"]
 
 
 class FieldSerializer(serializers.ModelSerializer):

@@ -7,7 +7,7 @@ from .models import Crop, Farm, Field
 class CropAdmin(admin.ModelAdmin):
     """The admin can add crops or switch them off here (FYP-2 can add more crops)."""
 
-    list_display = ["name_en", "name_ur", "code", "is_active", "sort_order"]
+    list_display = ["name_en", "name_ur", "code", "is_active", "is_retired", "sort_order"]
     list_editable = ["is_active", "sort_order"]
 
 

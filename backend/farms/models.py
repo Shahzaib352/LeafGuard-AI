@@ -19,6 +19,9 @@ class Crop(models.Model):
     name_en = models.CharField("name (English)", max_length=60)
     name_ur = models.CharField("name (Urdu)", max_length=60)
     is_active = models.BooleanField(default=True, help_text="Only active crops can be chosen.")
+    # AP-05: a retired crop is kept for old records but can never be chosen again.
+    is_retired = models.BooleanField(default=False)
+    retired_at = models.DateTimeField(null=True, blank=True)
     sort_order = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
@@ -26,6 +29,43 @@ class Crop(models.Model):
 
     def __str__(self):
         return self.name_en
+
+    @property
+    def status(self):
+        return catalog_status(self)
+
+
+def catalog_status(item):
+    """AP-05: "active" (shown to users), "hidden" (not shown, can be shown again) or "retired" (final)."""
+    if item.is_retired:
+        return "retired"
+    return "active" if item.is_active else "hidden"
+
+
+class Disease(models.Model):
+    """AP-05: a disease the app supports, for one crop. Managed by the admin."""
+
+    crop = models.ForeignKey(Crop, on_delete=models.PROTECT, related_name="diseases")
+    code = models.SlugField(max_length=40)
+    name_en = models.CharField("name (English)", max_length=80)
+    name_ur = models.CharField("name (Urdu)", max_length=80)
+    is_active = models.BooleanField(default=True)
+    is_retired = models.BooleanField(default=False)
+    retired_at = models.DateTimeField(null=True, blank=True)
+    sort_order = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["crop__sort_order", "sort_order", "name_en"]
+        constraints = [models.UniqueConstraint(fields=["crop", "code"], name="unique_disease_code_per_crop")]
+
+    def __str__(self):
+        return f"{self.crop.name_en}: {self.name_en}"
+
+    @property
+    def status(self):
+        return catalog_status(self)
 
 
 class Farm(models.Model):

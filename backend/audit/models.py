@@ -18,6 +18,10 @@ class AuditLog(models.Model):
         EXPERT_UPDATED = "expert_updated", "Expert details changed"
         EXPERT_DELETED = "expert_deleted", "Expert account deleted"
         ACCOUNT_DELETED = "account_deleted", "User deleted their own account"
+        CROP_ADDED = "crop_added", "Crop added"
+        CROP_CHANGED = "crop_changed", "Crop changed"
+        DISEASE_ADDED = "disease_added", "Disease added"
+        DISEASE_CHANGED = "disease_changed", "Disease changed"
 
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="audit_actions"

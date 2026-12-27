@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from "react-router";
 
 import { GuestOnly, RequireAuth } from "./components/RouteGuards.jsx";
 import { AuthProvider, useAuth } from "./lib/auth.jsx";
+import AdminCatalogPage from "./pages/AdminCatalogPage.jsx";
 import AdminDashboardPage from "./pages/AdminDashboardPage.jsx";
 import AdminExpertsPage from "./pages/AdminExpertsPage.jsx";
 import AdminUsersPage from "./pages/AdminUsersPage.jsx";
@@ -55,6 +56,7 @@ export default function App() {
 
           {/* Admin only (AP-02 and expert accounts) */}
           <Route path="/admin/users" element={<RequireAuth roles={["admin"]}><AdminUsersPage /></RequireAuth>} />
+          <Route path="/admin/crops" element={<RequireAuth roles={["admin"]}><AdminCatalogPage /></RequireAuth>} />
           <Route path="/admin/experts" element={<RequireAuth roles={["admin"]}><AdminExpertsPage /></RequireAuth>} />
 
           {/* AS-01 Registration and AS-03 Sign in */}

@@ -20,12 +20,27 @@ from rest_framework import generics
 from accounts.permissions import PasswordChangeNotRequired
 from rest_framework.permissions import IsAuthenticated
 
-from .models import Crop, Farm, Field
+from .models import Crop, Disease, Farm, Field
 from .permissions import IsUserRole
-from .serializers import CropSerializer, FarmDetailSerializer, FarmSerializer, FieldSerializer
+from .serializers import CropSerializer, DiseaseSerializer, FarmDetailSerializer, FarmSerializer, FieldSerializer
 
 
 USER_ONLY = [IsAuthenticated, PasswordChangeNotRequired, IsUserRole]
+
+
+class DiseaseListView(generics.ListAPIView):
+    """AP-05: diseases shown to users - only active diseases of active crops. ?crop=<id> filters."""
+
+    serializer_class = DiseaseSerializer
+    permission_classes = [IsAuthenticated]
+    pagination_class = None
+
+    def get_queryset(self):
+        diseases = Disease.objects.filter(is_active=True, crop__is_active=True).select_related("crop")
+        crop = self.request.query_params.get("crop")
+        if crop and crop.isdigit():
+            diseases = diseases.filter(crop_id=crop)
+        return diseases
 
 
 class CropListView(generics.ListAPIView):

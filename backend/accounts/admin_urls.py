@@ -1,8 +1,14 @@
 from django.urls import path
 
+from farms import admin_api as farms_admin
+
 from . import admin_api
 
 urlpatterns = [
+    path("crops/", farms_admin.AdminCropListCreateView.as_view(), name="admin-crops"),
+    path("crops/<int:pk>/", farms_admin.AdminCropDetailView.as_view(), name="admin-crop"),
+    path("diseases/", farms_admin.AdminDiseaseListCreateView.as_view(), name="admin-diseases"),
+    path("diseases/<int:pk>/", farms_admin.AdminDiseaseDetailView.as_view(), name="admin-disease"),
     path("stats/", admin_api.AdminStatsView.as_view(), name="admin-stats"),
     path("users/", admin_api.AdminUserListView.as_view(), name="admin-users"),
     path("users/<int:pk>/suspend/", admin_api.AdminSuspendView.as_view(), name="admin-suspend"),

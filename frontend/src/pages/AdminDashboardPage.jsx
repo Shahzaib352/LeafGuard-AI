@@ -60,6 +60,13 @@ export default function AdminDashboardPage() {
               {t("adminDash.open")}
             </Link>
           </section>
+          <section className={card}>
+            <h2 className="font-bold text-lg mb-2">{t("adminDash.manageCatalog")}</h2>
+            <p className="text-sm text-brand-muted mb-5">{t("adminDash.manageCatalogText")}</p>
+            <Link to="/admin/crops" className={buttonClass}>
+              {t("adminDash.open")}
+            </Link>
+          </section>
         </div>
       </main>
     </div>
