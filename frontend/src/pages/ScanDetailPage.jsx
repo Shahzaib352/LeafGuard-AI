@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 
+import AdvisoryNotice from "../components/AdvisoryNotice.jsx";
 import AppHeader from "../components/AppHeader.jsx";
 import Button from "../components/Button.jsx";
 import Dialog from "../components/Dialog.jsx";
@@ -125,7 +126,23 @@ export default function ScanDetailPage() {
                     <h2 className="font-bold text-lg">{t("scanDetail.result")}</h2>
                     <ScanStatus status={scan.status} />
                   </div>
-                  <p className="text-sm text-brand-muted">{t("scanDetail.waitingText")}</p>
+                  {scan.status === "analysed" && scan.disease_detail ? (
+                    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm" data-testid="scan-result">
+                      <dt className="text-brand-muted">{t("scanDetail.disease")}</dt>
+                      <dd className="font-bold">{language === "ur" ? scan.disease_detail.name_ur : scan.disease_detail.name_en}</dd>
+                      {scan.confidence && (<>
+                        <dt className="text-brand-muted">{t("scanDetail.confidence")}</dt>
+                        <dd>{Math.round(Number(scan.confidence) * 100)}%</dd>
+                      </>)}
+                      {scan.severity && (<>
+                        <dt className="text-brand-muted">{t("scanDetail.severity")}</dt>
+                        <dd>{t(`severity.${scan.severity}`)}</dd>
+                      </>)}
+                    </dl>
+                  ) : (
+                    <p className="text-sm text-brand-muted">{t("scanDetail.waitingText")}</p>
+                  )}
+                  <AdvisoryNotice className="mt-4" />
                 </section>
 
                 <section className={card}>

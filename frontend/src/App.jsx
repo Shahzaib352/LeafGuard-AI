@@ -11,6 +11,7 @@ import CheckEmailPage from "./pages/CheckEmailPage.jsx";
 import ExpertDashboardPage from "./pages/ExpertDashboardPage.jsx";
 import FarmDetailPage from "./pages/FarmDetailPage.jsx";
 import FarmsPage from "./pages/FarmsPage.jsx";
+import FieldTimelinePage from "./pages/FieldTimelinePage.jsx";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
@@ -55,6 +56,7 @@ export default function App() {
           <Route path="/scan/new" element={<RequireAuth roles={["user"]}><NewScanPage /></RequireAuth>} />
           <Route path="/model-info" element={<RequireAuth><ModelInfoPage /></RequireAuth>} />
           <Route path="/admin/audit" element={<RequireAuth roles={["admin"]}><AdminAuditPage /></RequireAuth>} />
+          <Route path="/fields/:fieldId/timeline" element={<RequireAuth roles={["user"]}><FieldTimelinePage /></RequireAuth>} />
           <Route path="/scans" element={<RequireAuth roles={["user"]}><ScansPage /></RequireAuth>} />
           <Route path="/scans/:scanId" element={<RequireAuth roles={["user"]}><ScanDetailPage /></RequireAuth>} />
 

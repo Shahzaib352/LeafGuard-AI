@@ -3,7 +3,7 @@
 from rest_framework import serializers
 
 from farms.models import Crop, Field
-from farms.serializers import CropSerializer
+from farms.serializers import CropSerializer, DiseaseSerializer
 
 from .images import clean_leaf_image
 from .models import Scan
@@ -35,14 +35,19 @@ class ScanSerializer(serializers.ModelSerializer):
     field = OwnFieldField(required=False, allow_null=True)
     crop_detail = CropSerializer(source="crop", read_only=True)
     field_detail = ScanFieldSerializer(source="field", read_only=True)
+    disease_detail = DiseaseSerializer(source="disease", read_only=True)
 
     class Meta:
         model = Scan
         fields = [
             "id", "image", "image_url", "image_width", "image_height", "source", "crop", "crop_detail",
-            "field", "field_detail", "status", "created_at", "updated_at",
+            "field", "field_detail", "status", "disease", "disease_detail", "confidence", "severity",
+            "analysed_at", "created_at", "updated_at",
         ]
-        read_only_fields = ["id", "image_width", "image_height", "status", "created_at", "updated_at"]
+        read_only_fields = [
+            "id", "image_width", "image_height", "status", "disease", "confidence", "severity",
+            "analysed_at", "created_at", "updated_at",
+        ]
 
     def get_image_url(self, scan):
         return scan.image.url if scan.image else None

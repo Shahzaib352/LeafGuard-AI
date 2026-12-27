@@ -33,6 +33,14 @@ class Scan(models.Model):
 
     class Status(models.TextChoices):
         PENDING = "pending", "Waiting for analysis"
+        ANALYSED = "analysed", "Analysed"
+
+    class Severity(models.TextChoices):
+        # FM-05: how badly the leaf is affected. Filled in by the model from Sprint 3.
+        HEALTHY = "healthy", "Healthy"
+        LOW = "low", "Low"
+        MEDIUM = "medium", "Medium"
+        HIGH = "high", "High"
 
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="scans")
     image = models.ImageField(upload_to=scan_image_path)
@@ -43,6 +51,11 @@ class Scan(models.Model):
     crop = models.ForeignKey("farms.Crop", on_delete=models.SET_NULL, null=True, blank=True, related_name="scans")
     field = models.ForeignKey("farms.Field", on_delete=models.SET_NULL, null=True, blank=True, related_name="scans")
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    # The AI result. Empty until the model is added in Sprint 3.
+    disease = models.ForeignKey("farms.Disease", on_delete=models.SET_NULL, null=True, blank=True, related_name="scans")
+    confidence = models.DecimalField(max_digits=5, decimal_places=4, null=True, blank=True)
+    severity = models.CharField(max_length=10, choices=Severity.choices, blank=True)
+    analysed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

@@ -336,6 +336,7 @@ export default function FarmDetailPage() {
                       <div className="flex flex-wrap gap-2 shrink-0">
                         <Link to={`/scan/new?field=${field.id}`} className={smallButton}>{t("fields.newScan")}</Link>
                         <Link to={`/scans?field=${field.id}`} className={smallButton}>{t("fields.scans")}</Link>
+                        <Link to={`/fields/${field.id}/timeline`} className={smallButton}>{t("fields.timeline")}</Link>
                         <button type="button" className={smallButton} onClick={() => { setNotice(null); setDialog({ type: "field", field }); }}>
                           {t("fields.edit")}
                         </button>
