@@ -12,6 +12,8 @@ import CheckEmailPage from "./pages/CheckEmailPage.jsx";
 import ExpertDashboardPage from "./pages/ExpertDashboardPage.jsx";
 import FarmDetailPage from "./pages/FarmDetailPage.jsx";
 import FarmsPage from "./pages/FarmsPage.jsx";
+import DiseaseDetailPage from "./pages/DiseaseDetailPage.jsx";
+import DiseaseLibraryPage from "./pages/DiseaseLibraryPage.jsx";
 import FieldTimelinePage from "./pages/FieldTimelinePage.jsx";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
@@ -55,6 +57,8 @@ export default function App() {
 
           {/* Users only: leaf scans (DD-01, DD-02, DD-03, FM-03) */}
           <Route path="/scan/new" element={<RequireAuth roles={["user"]}><NewScanPage /></RequireAuth>} />
+          <Route path="/diseases" element={<RequireAuth><DiseaseLibraryPage /></RequireAuth>} />
+          <Route path="/diseases/:diseaseId" element={<RequireAuth><DiseaseDetailPage /></RequireAuth>} />
           <Route path="/model-info" element={<RequireAuth><ModelInfoPage /></RequireAuth>} />
           <Route path="/admin/model" element={<RequireAuth roles={["admin"]}><AdminModelPage /></RequireAuth>} />
           <Route path="/admin/audit" element={<RequireAuth roles={["admin"]}><AdminAuditPage /></RequireAuth>} />

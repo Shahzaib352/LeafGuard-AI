@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Crop, Farm, Field
+from .models import Crop, Disease, DiseaseAdvice, Farm, Field, KnowledgeSource
 
 
 @admin.register(Crop)
@@ -22,3 +22,24 @@ class FarmAdmin(admin.ModelAdmin):
     list_display = ["name", "owner", "area_or_village", "created_at"]
     search_fields = ["name", "owner__email", "area_or_village"]
     inlines = [FieldInline]
+
+
+
+class DiseaseAdviceInline(admin.StackedInline):
+    model = DiseaseAdvice
+    extra = 0
+    fields = ["kind", "text_en", "text_ur", "mentions_chemical", "source", "sort_order"]
+
+
+@admin.register(Disease)
+class DiseaseAdmin(admin.ModelAdmin):
+    """Knowledge base: edit descriptions, symptoms, treatment and prevention."""
+
+    list_display = ["name_en", "crop", "is_active", "is_retired"]
+    list_filter = ["crop"]
+    inlines = [DiseaseAdviceInline]
+
+
+@admin.register(KnowledgeSource)
+class KnowledgeSourceAdmin(admin.ModelAdmin):
+    list_display = ["title", "publisher", "url"]

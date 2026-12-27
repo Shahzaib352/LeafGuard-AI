@@ -7,7 +7,7 @@ from django.db.models import Sum
 from django.utils import timezone
 from rest_framework import serializers
 
-from .models import AreaUnit, Crop, Disease, Farm, Field, to_acres
+from .models import AreaUnit, Crop, Disease, DiseaseAdvice, Farm, Field, KnowledgeSource, to_acres
 
 MAX_ACRES = Decimal("100000")
 
@@ -22,6 +22,67 @@ class DiseaseSerializer(serializers.ModelSerializer):
     class Meta:
         model = Disease
         fields = ["id", "crop", "code", "name_en", "name_ur"]
+
+
+class KnowledgeSourceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = KnowledgeSource
+        fields = ["id", "title", "publisher", "url"]
+
+
+class DiseaseAdviceSerializer(serializers.ModelSerializer):
+    source = KnowledgeSourceSerializer(read_only=True)
+
+    class Meta:
+        model = DiseaseAdvice
+        fields = ["id", "text_en", "text_ur", "mentions_chemical", "source"]
+
+
+class DiseaseDetailSerializer(serializers.ModelSerializer):
+    """DD-09 and AA-01: a disease page - description, symptoms, treatment and prevention with sources."""
+
+    crop = CropSerializer(read_only=True)
+    symptoms_en = serializers.SerializerMethodField()
+    symptoms_ur = serializers.SerializerMethodField()
+    treatment = serializers.SerializerMethodField()
+    prevention = serializers.SerializerMethodField()
+    has_chemical_advice = serializers.SerializerMethodField()
+    sources = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Disease
+        fields = [
+            "id", "code", "name_en", "name_ur", "crop", "description_en", "description_ur",
+            "symptoms_en", "symptoms_ur", "treatment", "prevention", "has_chemical_advice", "sources",
+        ]
+
+    @staticmethod
+    def _lines(text):
+        return [line.strip() for line in text.splitlines() if line.strip()]
+
+    def get_symptoms_en(self, disease):
+        return self._lines(disease.symptoms_en)
+
+    def get_symptoms_ur(self, disease):
+        return self._lines(disease.symptoms_ur)
+
+    def _advice(self, disease, kind):
+        return DiseaseAdviceSerializer([a for a in disease.advice.all() if a.kind == kind], many=True).data
+
+    def get_treatment(self, disease):
+        return self._advice(disease, "treatment")
+
+    def get_prevention(self, disease):
+        return self._advice(disease, "prevention")
+
+    def get_has_chemical_advice(self, disease):
+        return any(a.mentions_chemical for a in disease.advice.all())
+
+    def get_sources(self, disease):
+        seen = {}
+        for advice in disease.advice.all():
+            seen.setdefault(advice.source_id, advice.source)
+        return KnowledgeSourceSerializer(seen.values(), many=True).data
 
 
 class FieldSerializer(serializers.ModelSerializer):

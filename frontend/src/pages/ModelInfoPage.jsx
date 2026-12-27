@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 
 import AdvisoryNotice from "../components/AdvisoryNotice.jsx";
 import AppHeader from "../components/AppHeader.jsx";
@@ -74,7 +75,9 @@ export default function ModelInfoPage() {
               <div key={crop.id} className="rounded-2xl border border-brand-input-border p-4">
                 <h3 className="font-bold mb-2">{name(crop)}</h3>
                 <ul className="list-disc ps-5 text-sm space-y-1">
-                  {diseases.filter((d) => d.crop === crop.id).map((d) => <li key={d.id}>{name(d)}</li>)}
+                  {diseases.filter((d) => d.crop === crop.id).map((d) => (
+                    <li key={d.id}><Link to={`/diseases/${d.id}`} className="hover:underline">{name(d)}</Link></li>
+                  ))}
                 </ul>
               </div>
             ))}

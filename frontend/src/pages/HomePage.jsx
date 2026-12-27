@@ -73,6 +73,14 @@ export default function HomePage() {
           </section>
 
           <section className="bg-white border border-brand-input-border rounded-2xl shadow-input p-6 flex flex-col">
+            <h2 className="font-bold text-lg mb-2">{t("home.libraryTitle")}</h2>
+            <p className="text-sm text-brand-muted mb-6 flex-1">{t("home.libraryText")}</p>
+            <Link to="/diseases" className={`${buttonClass} self-start`}>
+              {t("home.libraryButton")}
+            </Link>
+          </section>
+
+          <section className="bg-white border border-brand-input-border rounded-2xl shadow-input p-6 flex flex-col">
             <h2 className="font-bold text-lg mb-2">{t("home.modelTitle")}</h2>
             <p className="text-sm text-brand-muted mb-6 flex-1">{t("home.modelText")}</p>
             <Link to="/model-info" className={`${buttonClass} self-start`}>

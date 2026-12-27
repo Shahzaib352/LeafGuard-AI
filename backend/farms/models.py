@@ -53,6 +53,11 @@ class Disease(models.Model):
     is_retired = models.BooleanField(default=False)
     retired_at = models.DateTimeField(null=True, blank=True)
     sort_order = models.PositiveSmallIntegerField(default=0)
+    # DD-09: short description and symptoms from the knowledge base (one symptom per line).
+    description_en = models.TextField(blank=True)
+    description_ur = models.TextField(blank=True)
+    symptoms_en = models.TextField(blank=True, help_text="One symptom per line.")
+    symptoms_ur = models.TextField(blank=True, help_text="One symptom per line.")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -128,3 +133,39 @@ class Field(models.Model):
 
     def __str__(self):
         return f"{self.farm} / {self.name}"
+
+
+class KnowledgeSource(models.Model):
+    """AA-01: where a piece of advice comes from."""
+
+    title = models.CharField(max_length=200)
+    publisher = models.CharField(max_length=200)
+    url = models.URLField(max_length=500)
+
+    def __str__(self):
+        return f"{self.publisher}: {self.title}"
+
+
+class DiseaseAdvice(models.Model):
+    """AA-01: one treatment or prevention step for a disease, with its source.
+
+    AA-10: steps that mention a chemical are marked, so the safety notice is shown.
+    """
+
+    class Kind(models.TextChoices):
+        TREATMENT = "treatment", "Treatment"
+        PREVENTION = "prevention", "Prevention"
+
+    disease = models.ForeignKey(Disease, on_delete=models.CASCADE, related_name="advice")
+    kind = models.CharField(max_length=12, choices=Kind.choices)
+    text_en = models.TextField()
+    text_ur = models.TextField()
+    mentions_chemical = models.BooleanField(default=False)
+    source = models.ForeignKey(KnowledgeSource, on_delete=models.PROTECT, related_name="advice")
+    sort_order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["kind", "sort_order", "id"]
+
+    def __str__(self):
+        return f"{self.disease}: {self.kind} {self.sort_order}"

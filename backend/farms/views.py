@@ -22,7 +22,7 @@ from rest_framework.permissions import IsAuthenticated
 
 from .models import Crop, Disease, Farm, Field
 from .permissions import IsUserRole
-from .serializers import CropSerializer, DiseaseSerializer, FarmDetailSerializer, FarmSerializer, FieldSerializer
+from .serializers import CropSerializer, DiseaseDetailSerializer, DiseaseSerializer, FarmDetailSerializer, FarmSerializer, FieldSerializer
 
 
 USER_ONLY = [IsAuthenticated, PasswordChangeNotRequired, IsUserRole]
@@ -41,6 +41,20 @@ class DiseaseListView(generics.ListAPIView):
         if crop and crop.isdigit():
             diseases = diseases.filter(crop_id=crop)
         return diseases
+
+
+class DiseaseDetailView(generics.RetrieveAPIView):
+    """DD-09, AA-01: GET /api/diseases/<id>/ - only active diseases of active crops."""
+
+    serializer_class = DiseaseDetailSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return (
+            Disease.objects.filter(is_active=True, crop__is_active=True)
+            .select_related("crop")
+            .prefetch_related("advice__source")
+        )
 
 
 class CropListView(generics.ListAPIView):

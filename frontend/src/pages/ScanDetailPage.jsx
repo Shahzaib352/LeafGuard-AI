@@ -13,6 +13,7 @@ import { apiGet, apiRequest, mediaUrl } from "../lib/api.js";
 import { fieldErrors, friendlyError } from "../lib/errors.js";
 import { cropName } from "../lib/farms.js";
 import { useLanguage } from "../lib/i18n.jsx";
+import { pick } from "../lib/knowledge.js";
 
 const card = "bg-white border border-brand-input-border rounded-2xl shadow-input p-5 sm:p-6";
 const smallButton =
@@ -42,6 +43,14 @@ export default function ScanDetailPage() {
   const [notice, setNotice] = useState(location.state?.noticeKey ?? null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(null);
+  const [disease, setDisease] = useState(null);
+
+  // DD-09: description and symptoms of the detected disease, from the knowledge base.
+  const diseaseId = scan?.status === "analysed" ? scan?.disease : null;
+  useEffect(() => {
+    if (!diseaseId) return;
+    apiGet(`/api/diseases/${diseaseId}/`).then(setDisease).catch(() => setDisease(null));
+  }, [diseaseId]);
 
   useEffect(() => {
     apiGet(`/api/scans/${scanId}/`).then(setScan).catch(setLoadError);
@@ -141,6 +150,20 @@ export default function ScanDetailPage() {
                     </dl>
                   ) : (
                     <p className="text-sm text-brand-muted">{t("scanDetail.waitingText")}</p>
+                  )}
+                  {disease && (
+                    <div className="mt-4 border-t border-brand-input-border pt-4 space-y-3" data-testid="disease-info">
+                      <p className="text-sm">{pick(disease, "description", language)}</p>
+                      <div>
+                        <p className="text-sm font-bold mb-1">{t("knowledge.symptoms")}</p>
+                        <ul className="list-disc ps-5 text-sm space-y-1">
+                          {disease[`symptoms_${language === "ur" ? "ur" : "en"}`].map((line) => <li key={line}>{line}</li>)}
+                        </ul>
+                      </div>
+                      <Link to={`/diseases/${disease.id}#advice`} className="inline-block text-sm font-bold text-brand-primary hover:underline">
+                        {t("knowledge.seeAdvice")}
+                      </Link>
+                    </div>
                   )}
                   <AdvisoryNotice className="mt-4" />
                 </section>
