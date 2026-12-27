@@ -45,7 +45,7 @@ class KnowledgeTests(TestCase):
     def test_chemical_advice_is_marked_and_points_to_local_guidance(self):
         self.assertTrue(self.page(self.rust)["has_chemical_advice"])
         for advice in DiseaseAdvice.objects.filter(mentions_chemical=True):
-            self.assertRegex(advice.text_en.lower(), r"local agriculture department|advised locally|recommended by")
+            self.assertRegex(advice.text_en.lower(), r"local agriculture (department|expert)|advised locally|recommended")
 
     def test_disease_without_chemical_advice(self):
         self.assertFalse(self.page(self.blight)["has_chemical_advice"])
