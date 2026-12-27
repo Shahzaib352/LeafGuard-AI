@@ -22,6 +22,8 @@ POST /api/auth/password-reset/confirm/  set a new password using the link
 """
 
 import io
+import logging
+import smtplib
 import json
 import zipfile
 
@@ -66,7 +68,25 @@ from .serializers import (
     UserSerializer,
     VerifyEmailSerializer,
 )
-from .tokens import TokenExpired, TokenInvalid, read_email_verification_token
+from .tokens import (
+    TokenExpired,
+    TokenInvalid,
+    make_pending_verification_token,
+    read_email_verification_token,
+    read_pending_verification_token,
+)
+
+logger = logging.getLogger(__name__)
+
+
+def try_to_send(send, user):
+    """Sends an email; returns False instead of failing if the mail server refuses."""
+    try:
+        send(user)
+        return True
+    except (smtplib.SMTPException, OSError):
+        logger.exception("Could not send email to user %s", user.pk)
+        return False
 
 User = get_user_model()
 
@@ -81,11 +101,13 @@ class RegisterView(APIView):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
-        send_verification_email(user)
+        email_sent = try_to_send(send_verification_email, user)
         return Response(
             {
                 "detail": "Account created. Please check your email to verify your address.",
                 "email": user.email,
+                "email_sent": email_sent,
+                "pending_token": make_pending_verification_token(user),
             },
             status=status.HTTP_201_CREATED,
         )
@@ -143,7 +165,7 @@ class ResendVerificationView(APIView):
             email__iexact=serializer.validated_data["email"], is_active=True
         ).first()
         if user is not None and not user.is_email_verified:
-            send_verification_email(user)
+            try_to_send(send_verification_email, user)
 
         # Same reply in every case, so the form cannot be used to find out
         # which emails have accounts.
@@ -151,6 +173,27 @@ class ResendVerificationView(APIView):
             "detail": "If this email belongs to an account that is not verified yet, "
                       "a new verification link has been sent."
         })
+
+
+class VerificationStatusView(APIView):
+    """GET /api/auth/verification-status/?token=... - {"verified": true/false}.
+
+    Used by the "Check your email" screen to move on by itself when the link
+    was opened on another device. The token comes from the registration reply.
+    """
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "verification_status"
+
+    def get(self, request):
+        try:
+            user_id = read_pending_verification_token(request.query_params.get("token", ""))
+        except (TokenExpired, TokenInvalid):
+            return Response({"code": "invalid_token", "detail": "This link is not valid."}, status=400)
+        verified = User.objects.filter(pk=user_id, is_email_verified=True).exists()
+        return Response({"verified": verified})
 
 
 # After this many wrong passwords for one account, sign-in for that account
@@ -351,7 +394,7 @@ class PasswordResetRequestView(APIView):
             email__iexact=serializer.validated_data["email"], is_active=True
         ).first()
         if user is not None:
-            send_password_reset_email(user)
+            try_to_send(send_password_reset_email, user)
 
         # Same reply in every case, so nobody can find out which emails have accounts.
         return Response({

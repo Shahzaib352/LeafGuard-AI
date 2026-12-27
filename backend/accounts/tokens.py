@@ -33,3 +33,24 @@ def read_email_verification_token(token):
     except signing.BadSignature as exc:
         raise TokenInvalid from exc
     return data["uid"], data["email"]
+
+
+# Lets the "Check your email" screen see when the address was verified on another
+# device. It only contains the account number and reveals nothing by itself.
+PENDING_SALT = "leafguard.pending-verification"
+PENDING_MAX_AGE = 60 * 60 * 24
+
+
+def make_pending_verification_token(user):
+    return signing.dumps({"uid": user.pk}, salt=PENDING_SALT)
+
+
+def read_pending_verification_token(token):
+    """Returns the user id, or raises TokenExpired / TokenInvalid."""
+    try:
+        data = signing.loads(token, salt=PENDING_SALT, max_age=PENDING_MAX_AGE)
+    except signing.SignatureExpired as exc:
+        raise TokenExpired from exc
+    except signing.BadSignature as exc:
+        raise TokenInvalid from exc
+    return data["uid"]

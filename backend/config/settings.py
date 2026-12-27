@@ -214,6 +214,7 @@ REST_FRAMEWORK = {
         "change_password": "10/hour",
         "scan_upload": "60/hour",
         "data_export": "10/hour",
+        "verification_status": "300/hour",
         "account_delete": "10/hour",
     },
 }

@@ -72,7 +72,7 @@ export default function RegisterPage() {
         accept_privacy: form.accept_privacy,
         preferred_language: language,
       });
-      navigate("/check-email", { state: { email: result.email } });
+      navigate("/check-email", { state: { email: result.email, pendingToken: result.pending_token, emailSent: result.email_sent } });
     } catch (error) {
       if (error.status === 400) {
         const texts = fieldErrors(error.data, i18n);

@@ -120,6 +120,8 @@ export const translations = {
       failed: "We could not send a new link right now. Please try again.",
     },
     checkEmail: {
+      verifiedElsewhere: "Your email is verified. Please sign in.",
+      sendFailed: "We couldn’t send the verification email just now. Please use Resend below in a few minutes.",
       title: "Check your email",
       sentTo: "We sent a verification link to {email}.",
       sentGeneric: "We sent a verification link to your email address.",
@@ -891,6 +893,8 @@ export const translations = {
       failed: "اس وقت نیا لنک نہیں بھیجا جا سکا۔ براہِ کرم دوبارہ کوشش کریں۔",
     },
     checkEmail: {
+      verifiedElsewhere: "آپ کا ای میل تصدیق ہو گیا ہے۔ براہ کرم سائن اِن کریں۔",
+      sendFailed: "ہم ابھی تصدیقی ای میل نہیں بھیج سکے۔ چند منٹ بعد نیچے \"دوبارہ بھیجیں\" استعمال کریں۔",
       title: "اپنی ای میل دیکھیں",
       sentTo: "ہم نے تصدیق کا لنک {email} پر بھیج دیا ہے۔",
       sentGeneric: "ہم نے تصدیق کا لنک آپ کے ای میل ایڈریس پر بھیج دیا ہے۔",
