@@ -86,3 +86,36 @@ export async function apiRequest(path, { method = "GET", body, headers = {}, aut
 
 export const apiGet = (path, options) => apiRequest(path, options);
 export const apiPost = (path, body, options) => apiRequest(path, { method: "POST", body, ...options });
+
+/**
+ * Downloads a file (for example the data export) and saves it on the device.
+ * Uses the same sign-in and token renewal as apiRequest.
+ */
+export async function apiDownload(path, fallbackName) {
+  let response = await send(path, { method: "GET", headers: { Accept: "*/*" } }, getAccessToken());
+  if (response.status === 401 && getRefreshToken()) {
+    const newAccess = await renewAccessToken();
+    if (newAccess) {
+      response = await send(path, { method: "GET", headers: { Accept: "*/*" } }, newAccess);
+    } else {
+      clearTokens();
+      window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
+    }
+  }
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    const error = new Error(data?.detail || `Request failed (${response.status})`);
+    error.status = response.status;
+    error.data = data;
+    throw error;
+  }
+  const match = /filename="?([^";]+)"?/.exec(response.headers.get("Content-Disposition") || "");
+  const blob = await response.blob();
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = match ? match[1] : fallbackName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}

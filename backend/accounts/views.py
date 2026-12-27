@@ -21,6 +21,14 @@ POST /api/auth/password-reset/check/    check that a reset link is still valid
 POST /api/auth/password-reset/confirm/  set a new password using the link
 """
 
+import io
+import json
+import zipfile
+
+from django.db import transaction
+from django.http import FileResponse
+from django.utils import timezone
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import update_last_login
@@ -39,8 +47,13 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from audit.models import AuditLog
+from farms.permissions import IsUserRole
+from scans.models import Scan
+
 from .emails import send_password_reset_email, send_verification_email
 from .serializers import (
+    DeleteAccountSerializer,
     ChangePasswordSerializer,
     LoginSerializer,
     LogoutSerializer,
@@ -403,3 +416,136 @@ class PasswordResetConfirmView(APIView):
         cache.delete(_failed_logins_key(user.email))
 
         return Response({"detail": "Your password has been changed. Please sign in with your new password."})
+
+
+# --- AS-10: export my data, delete my account --------------------------------
+
+
+class DataExportThrottle(UserRateThrottle):
+    scope = "data_export"
+
+
+class AccountDeleteThrottle(UserRateThrottle):
+    scope = "account_delete"
+
+
+def _iso(value):
+    return value.isoformat() if value else None
+
+
+def _export_data(user):
+    """Everything LeafGuard stores about the user, without the password."""
+    farms = []
+    for farm in user.farms.prefetch_related("fields__crop").order_by("id"):
+        farms.append({
+            "id": farm.id,
+            "name": farm.name,
+            "area_or_village": farm.area_or_village,
+            "created_at": _iso(farm.created_at),
+            "fields": [
+                {
+                    "id": field.id,
+                    "name": field.name,
+                    "crop": field.crop.name_en,
+                    "area": str(field.area_value),
+                    "area_unit": field.area_unit,
+                    "area_acres": str(field.area_acres),
+                    "planting_date": _iso(field.planting_date),
+                    "village": field.village,
+                    "latitude": str(field.latitude) if field.latitude is not None else None,
+                    "longitude": str(field.longitude) if field.longitude is not None else None,
+                    "created_at": _iso(field.created_at),
+                }
+                for field in farm.fields.all().order_by("id")
+            ],
+        })
+    scans = [
+        {
+            "id": scan.id,
+            "image_file": f"images/scan-{scan.id}.jpg",
+            "source": scan.source,
+            "crop": scan.crop.name_en if scan.crop else None,
+            "field_id": scan.field_id,
+            "status": scan.status,
+            "created_at": _iso(scan.created_at),
+        }
+        for scan in user.scans.select_related("crop").order_by("id")
+    ]
+    return {
+        "exported_at": _iso(timezone.now()),
+        "account": {
+            "email": user.email,
+            "full_name": user.full_name,
+            "phone": user.phone,
+            "role": user.role,
+            "preferred_language": user.preferred_language,
+            "email_verified": user.is_email_verified,
+            "date_joined": _iso(user.date_joined),
+            "privacy_notice_accepted_at": _iso(user.privacy_accepted_at),
+            "privacy_notice_version": user.privacy_notice_version,
+            "training_consent": user.training_consent,
+            "training_consent_updated_at": _iso(user.training_consent_updated_at),
+        },
+        "farms": farms,
+        "scans": scans,
+    }
+
+
+class ExportDataView(APIView):
+    """GET /api/auth/me/export/ - a ZIP file with data.json and the user's leaf photos."""
+
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [DataExportThrottle]
+
+    def get(self, request):
+        user = request.user
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("data.json", json.dumps(_export_data(user), ensure_ascii=False, indent=2))
+            for scan in user.scans.order_by("id"):
+                try:
+                    with scan.image.open("rb") as image:
+                        archive.writestr(f"images/scan-{scan.id}.jpg", image.read())
+                except (FileNotFoundError, ValueError, OSError):
+                    pass  # a missing photo file should not stop the export
+        buffer.seek(0)
+        filename = f"leafguard-data-{timezone.localdate():%Y-%m-%d}.zip"
+        return FileResponse(buffer, as_attachment=True, filename=filename, content_type="application/zip")
+
+
+class DeleteAccountView(APIView):
+    """POST /api/auth/me/delete/ - deletes the account after the password is confirmed.
+
+    Farms, fields and scans are deleted with the account, and so are the photo files.
+    Experts and admins cannot delete themselves here; the admin manages those accounts.
+    """
+
+    permission_classes = [IsAuthenticated, IsUserRole]
+    throttle_classes = [AccountDeleteThrottle]
+
+    def post(self, request):
+        serializer = DeleteAccountSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        user = request.user
+
+        photos = [scan.image.name for scan in user.scans.all() if scan.image]
+        counts = {"farms": user.farms.count(), "scans": len(photos)}
+        user_id = user.id
+
+        with transaction.atomic():
+            # The log keeps no personal details, only the account number and counts.
+            AuditLog.objects.create(
+                actor=None,
+                actor_email="",
+                action=AuditLog.Action.ACCOUNT_DELETED,
+                details={"user_id": user_id, **counts},
+            )
+            user.delete()
+
+        storage = Scan._meta.get_field("image").storage
+        for name in photos:
+            try:
+                storage.delete(name)
+            except OSError:
+                pass
+        return Response(status=status.HTTP_204_NO_CONTENT)

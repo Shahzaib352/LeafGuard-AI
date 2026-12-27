@@ -18,7 +18,15 @@ def scan_image_path(scan, filename):
     return f"scans/{uuid.uuid4().hex}.jpg"
 
 
+class ScanQuerySet(models.QuerySet):
+    def for_training(self):
+        """ET-10: only photos of users who agreed may ever be used to train the model."""
+        return self.filter(owner__training_consent=True, owner__is_active=True)
+
+
 class Scan(models.Model):
+    objects = ScanQuerySet.as_manager()
+
     class Source(models.TextChoices):
         UPLOAD = "upload", "Uploaded photo"
         CAMERA = "camera", "Camera photo"

@@ -191,6 +191,8 @@ REST_FRAMEWORK = {
         "password_reset_confirm": "20/hour",
         "change_password": "10/hour",
         "scan_upload": "60/hour",
+        "data_export": "10/hour",
+        "account_delete": "10/hour",
     },
 }
 

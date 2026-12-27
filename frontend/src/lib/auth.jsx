@@ -10,6 +10,8 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const { setLanguage } = useLanguage();
   const [user, setUser] = useState(null);
+  // A message for the sign-in page after the account was deleted (AS-10).
+  const [signOutNotice, setSignOutNotice] = useState(null);
   const [loading, setLoading] = useState(() => Boolean(getRefreshToken()));
 
   // Keeps the user and uses their saved language (AS-05).
@@ -44,6 +46,7 @@ export function AuthProvider({ children }) {
     async (email, password) => {
       const data = await apiPost("/api/auth/login/", { email, password }, { auth: false });
       setTokens(data.access, data.refresh);
+      setSignOutNotice(null);
       applyUser(data.user);
       return data.user;
     },
@@ -85,9 +88,17 @@ export function AuthProvider({ children }) {
     return data;
   }, []);
 
+  // AS-10: delete the account after the password is confirmed, then sign out here.
+  const deleteAccount = useCallback(async (password) => {
+    await apiPost("/api/auth/me/delete/", { password });
+    clearTokens();
+    setSignOutNotice("dataPrivacy.deleted");
+    setUser(null); // the page guard then opens the sign-in page
+  }, []);
+
   const value = useMemo(
-    () => ({ user, loading, login, logout, saveProfile, changePassword }),
-    [user, loading, login, logout, saveProfile, changePassword]
+    () => ({ user, loading, signOutNotice, login, logout, saveProfile, changePassword, deleteAccount }),
+    [user, loading, signOutNotice, login, logout, saveProfile, changePassword, deleteAccount]
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

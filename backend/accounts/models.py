@@ -82,6 +82,11 @@ class User(AbstractBaseUser, PermissionsMixin):
     is_staff = models.BooleanField(default=False)
     date_joined = models.DateTimeField(default=timezone.now)
 
+    # ET-10: may this user's leaf photos be used to train the model?
+    # Separate from the privacy notice, optional, and off unless the user turns it on.
+    training_consent = models.BooleanField(default=False)
+    training_consent_updated_at = models.DateTimeField(null=True, blank=True)
+
     objects = UserManager()
 
     USERNAME_FIELD = "email"

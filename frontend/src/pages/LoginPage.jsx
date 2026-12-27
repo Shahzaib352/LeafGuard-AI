@@ -17,7 +17,7 @@ import { useLanguage } from "../lib/i18n.jsx";
 export default function LoginPage() {
   const i18n = useLanguage();
   const { t } = i18n;
-  const { login } = useAuth();
+  const { login, signOutNotice } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -50,7 +50,7 @@ export default function LoginPage() {
 
   const problemText = problem?.missing ? t("form.missingLogin") : problem ? friendlyError(problem.error, i18n) : "";
   const notVerified = problem?.error?.data?.code === "email_not_verified";
-  const noticeKey = location.state?.noticeKey;
+  const noticeKey = location.state?.noticeKey || signOutNotice;
 
   return (
     <AuthLayout>

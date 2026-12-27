@@ -117,6 +117,7 @@ class UserSerializer(serializers.ModelSerializer):
         fields = [
             "id", "email", "full_name", "phone", "role",
             "preferred_language", "is_email_verified", "date_joined", "must_change_password",
+            "training_consent", "training_consent_updated_at",
         ]
         read_only_fields = fields
 
@@ -148,8 +149,18 @@ class ProfileSerializer(serializers.ModelSerializer):
         fields = [
             "id", "email", "full_name", "phone", "role",
             "preferred_language", "is_email_verified", "date_joined",
+            "training_consent", "training_consent_updated_at",
         ]
-        read_only_fields = ["id", "email", "role", "is_email_verified", "date_joined"]
+        read_only_fields = [
+            "id", "email", "role", "is_email_verified", "date_joined", "training_consent_updated_at",
+        ]
+
+    def update(self, instance, validated_data):
+        # ET-10: remember when the consent choice last changed.
+        consent = validated_data.get("training_consent")
+        if consent is not None and consent != instance.training_consent:
+            instance.training_consent_updated_at = timezone.now()
+        return super().update(instance, validated_data)
 
     def validate_full_name(self, value):
         return check_full_name(value)
@@ -182,3 +193,14 @@ class ChangePasswordSerializer(serializers.Serializer):
         except DjangoValidationError as exc:
             raise serializers.ValidationError({"new_password": get_error_detail(exc)})
         return attrs
+
+
+class DeleteAccountSerializer(serializers.Serializer):
+    """AS-10: the user's password, to confirm that they really want to delete the account."""
+
+    password = serializers.CharField(trim_whitespace=False, max_length=128)
+
+    def validate_password(self, value):
+        if not self.context["request"].user.check_password(value):
+            raise serializers.ValidationError("Your password is not correct.", code="wrong_password")
+        return value
