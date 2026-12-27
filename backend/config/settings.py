@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     "audit",
     "farms",
     "scans",
+    "aimodel",
 ]
 
 MIDDLEWARE = [

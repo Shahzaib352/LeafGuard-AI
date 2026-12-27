@@ -10,7 +10,7 @@ import { useLanguage } from "../lib/i18n.jsx";
 const LINKS = {
   user: [["/", "nav.home"], ["/scan/new", "nav.newScan"], ["/scans", "nav.scans"], ["/farms", "nav.farms"], ["/profile", "nav.profile"]],
   expert: [["/", "nav.dashboard"], ["/profile", "nav.profile"]],
-  admin: [["/", "nav.dashboard"], ["/admin/users", "nav.users"], ["/admin/experts", "nav.experts"], ["/admin/crops", "nav.catalog"], ["/admin/audit", "nav.audit"], ["/profile", "nav.profile"]],
+  admin: [["/", "nav.dashboard"], ["/admin/users", "nav.users"], ["/admin/experts", "nav.experts"], ["/admin/crops", "nav.catalog"], ["/admin/model", "nav.aiModel"], ["/admin/audit", "nav.audit"], ["/profile", "nav.profile"]],
 };
 
 // Top bar for signed-in pages: logo, links allowed for the user's role,

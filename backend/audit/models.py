@@ -23,6 +23,9 @@ class AuditLog(models.Model):
         CROP_CHANGED = "crop_changed", "Crop changed"
         DISEASE_ADDED = "disease_added", "Disease added"
         DISEASE_CHANGED = "disease_changed", "Disease changed"
+        MODEL_ADDED = "model_added", "AI model version added"
+        MODEL_CHANGED = "model_changed", "AI model version changed"
+        MODEL_RELEASED = "model_released", "AI model version released"
 
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="audit_actions"

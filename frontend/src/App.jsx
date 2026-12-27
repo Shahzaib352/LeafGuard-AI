@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from "./lib/auth.jsx";
 import AdminAuditPage from "./pages/AdminAuditPage.jsx";
 import AdminCatalogPage from "./pages/AdminCatalogPage.jsx";
 import AdminDashboardPage from "./pages/AdminDashboardPage.jsx";
+import AdminModelPage from "./pages/AdminModelPage.jsx";
 import AdminExpertsPage from "./pages/AdminExpertsPage.jsx";
 import AdminUsersPage from "./pages/AdminUsersPage.jsx";
 import CheckEmailPage from "./pages/CheckEmailPage.jsx";
@@ -55,6 +56,7 @@ export default function App() {
           {/* Users only: leaf scans (DD-01, DD-02, DD-03, FM-03) */}
           <Route path="/scan/new" element={<RequireAuth roles={["user"]}><NewScanPage /></RequireAuth>} />
           <Route path="/model-info" element={<RequireAuth><ModelInfoPage /></RequireAuth>} />
+          <Route path="/admin/model" element={<RequireAuth roles={["admin"]}><AdminModelPage /></RequireAuth>} />
           <Route path="/admin/audit" element={<RequireAuth roles={["admin"]}><AdminAuditPage /></RequireAuth>} />
           <Route path="/fields/:fieldId/timeline" element={<RequireAuth roles={["user"]}><FieldTimelinePage /></RequireAuth>} />
           <Route path="/scans" element={<RequireAuth roles={["user"]}><ScansPage /></RequireAuth>} />

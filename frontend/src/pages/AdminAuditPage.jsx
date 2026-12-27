@@ -12,6 +12,7 @@ import { selectClass } from "./AdminUsersPage.jsx";
 const ACTIONS = [
   "login", "user_suspended", "user_reactivated", "expert_created", "expert_updated", "expert_deleted",
   "account_deleted", "crop_added", "crop_changed", "disease_added", "disease_changed",
+  "model_added", "model_changed", "model_released",
 ];
 const PAGE_SIZE = 25;
 

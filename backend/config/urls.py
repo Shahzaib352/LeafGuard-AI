@@ -10,6 +10,8 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
+from aimodel.api import ModelInfoView
+
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/", include("core.urls")),
@@ -17,6 +19,7 @@ urlpatterns = [
     path("api/admin/", include("accounts.admin_urls")),
     path("api/", include("farms.urls")),
     path("api/", include("scans.urls")),
+    path("api/model/", ModelInfoView.as_view(), name="model-info"),
 ]
 
 # Serve uploaded images while developing on a laptop.
