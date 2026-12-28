@@ -28,7 +28,7 @@ export default function CheckEmailPage() {
     const started = Date.now();
     let stopped = false;
     async function check() {
-      if (stopped || document.hidden) return;
+      if (stopped) return;
       try {
         const result = await apiGet(`/api/auth/verification-status/?token=${encodeURIComponent(pendingToken)}`);
         if (result.verified && !stopped) {
@@ -41,11 +41,15 @@ export default function CheckEmailPage() {
       if (Date.now() - started > STOP_AFTER_MS) stopped = true;
     }
     const timer = setInterval(check, CHECK_EVERY_MS);
+    // Also check straight away when the user comes back to this tab.
+    const onVisible = () => { if (!document.hidden) check(); };
     window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       stopped = true;
       clearInterval(timer);
       window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [pendingToken, navigate]);
 

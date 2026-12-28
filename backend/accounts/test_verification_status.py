@@ -45,18 +45,34 @@ class VerificationStatusTests(TestCase):
         self.assertNotIn("ali", token.lower())
 
     def test_registration_survives_mail_server_failure(self):
-        with mock.patch("accounts.views.send_verification_email", side_effect=smtplib.SMTPServerDisconnected("down")):
+        with mock.patch("accounts.views.send_verification_email", side_effect=smtplib.SMTPServerDisconnected("down")), \
+                mock.patch("accounts.views.time.sleep"):
             data = self.register()
         self.assertFalse(data["email_sent"])
         self.assertTrue(User.objects.filter(email="ali@test.com").exists())
+
+    def test_email_is_retried_after_a_temporary_refusal(self):
+        calls = []
+
+        def flaky(user):
+            calls.append(1)
+            if len(calls) < 3:
+                raise smtplib.SMTPServerDisconnected("Connection unexpectedly closed")
+
+        with mock.patch("accounts.views.send_verification_email", side_effect=flaky), mock.patch("accounts.views.time.sleep"):
+            data = self.register()
+        self.assertTrue(data["email_sent"])
+        self.assertEqual(len(calls), 3)
 
     def test_registration_reports_email_sent(self):
         self.assertTrue(self.register()["email_sent"])
 
     def test_resend_and_reset_survive_mail_server_failure(self):
         self.register()
-        with mock.patch("accounts.views.send_verification_email", side_effect=OSError("down")):
+        with mock.patch("accounts.views.send_verification_email", side_effect=OSError("down")), \
+                mock.patch("accounts.views.time.sleep"):
             self.assertEqual(self.client.post("/api/auth/resend-verification/", {"email": "ali@test.com"}, format="json").status_code, 200)
         User.objects.filter(email="ali@test.com").update(is_email_verified=True)
-        with mock.patch("accounts.views.send_password_reset_email", side_effect=smtplib.SMTPException("down")):
+        with mock.patch("accounts.views.send_password_reset_email", side_effect=smtplib.SMTPException("down")), \
+                mock.patch("accounts.views.time.sleep"):
             self.assertEqual(self.client.post("/api/auth/password-reset/", {"email": "ali@test.com"}, format="json").status_code, 200)

@@ -24,6 +24,7 @@ POST /api/auth/password-reset/confirm/  set a new password using the link
 import io
 import logging
 import smtplib
+import time
 import json
 import zipfile
 
@@ -80,13 +81,22 @@ logger = logging.getLogger(__name__)
 
 
 def try_to_send(send, user):
-    """Sends an email; returns False instead of failing if the mail server refuses."""
-    try:
-        send(user)
-        return True
-    except (smtplib.SMTPException, OSError):
-        logger.exception("Could not send email to user %s", user.pk)
-        return False
+    """Sends an email; returns False instead of failing if the mail server refuses.
+
+    Gmail sometimes refuses a sign-in from the server for a moment, so it tries
+    up to 3 times, 2 seconds apart.
+    """
+    for attempt in range(1, 4):
+        try:
+            send(user)
+            return True
+        except (smtplib.SMTPException, OSError):
+            if attempt == 3:
+                logger.exception("Could not send email to user %s", user.pk)
+                return False
+            logger.warning("Email to user %s failed (attempt %s), trying again", user.pk, attempt)
+            time.sleep(2)
+    return False
 
 User = get_user_model()
 
