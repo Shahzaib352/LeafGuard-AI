@@ -492,6 +492,20 @@ class AccountDeleteThrottle(UserRateThrottle):
     scope = "account_delete"
 
 
+def _review(scan):
+    case = getattr(scan, "review", None)
+    if not case:
+        return None
+    return {
+        "status": case.status,
+        "your_note": case.farmer_note,
+        "decision": case.decision,
+        "disease": case.disease.name_en if case.disease else ("Healthy" if case.is_healthy else None),
+        "reason": case.reason,
+        "reviewed_at": _iso(case.reviewed_at),
+    }
+
+
 def _iso(value):
     return value.isoformat() if value else None
 
@@ -530,9 +544,12 @@ def _export_data(user):
             "crop": scan.crop.name_en if scan.crop else None,
             "field_id": scan.field_id,
             "status": scan.status,
+            "disease": scan.disease.name_en if scan.disease else ("Healthy" if scan.is_healthy else None),
+            "confidence": float(scan.confidence) if scan.confidence is not None else None,
+            "expert_review": _review(scan),
             "created_at": _iso(scan.created_at),
         }
-        for scan in user.scans.select_related("crop").order_by("id")
+        for scan in user.scans.select_related("crop", "disease", "review", "review__disease").order_by("id")
     ]
     return {
         "exported_at": _iso(timezone.now()),

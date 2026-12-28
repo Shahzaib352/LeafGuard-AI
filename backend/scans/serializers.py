@@ -37,6 +37,7 @@ class ScanSerializer(serializers.ModelSerializer):
     field_detail = ScanFieldSerializer(source="field", read_only=True)
     disease_detail = DiseaseSerializer(source="disease", read_only=True)
     predicted_crop_detail = CropSerializer(source="predicted_crop", read_only=True)
+    review = serializers.SerializerMethodField()
 
     class Meta:
         model = Scan
@@ -44,13 +45,20 @@ class ScanSerializer(serializers.ModelSerializer):
             "id", "image", "image_url", "image_width", "image_height", "source", "crop", "crop_detail",
             "field", "field_detail", "status", "disease", "disease_detail", "confidence", "severity",
             "analysed_at", "is_healthy", "quality_issue", "crop_auto", "crop_mismatch", "predicted_crop_detail",
-            "top_predictions", "model_version", "created_at", "updated_at",
+            "top_predictions", "model_version", "review", "created_at", "updated_at",
         ]
         read_only_fields = [
             "id", "image_width", "image_height", "status", "disease", "confidence", "severity",
             "analysed_at", "is_healthy", "quality_issue", "crop_auto", "crop_mismatch", "top_predictions",
             "model_version", "created_at", "updated_at",
         ]
+
+    def get_review(self, scan):
+        # ET-09 / ER-05: the expert review of this scan, if one was requested
+        from reviews.serializers import ReviewSummarySerializer
+
+        case = getattr(scan, "review", None)
+        return ReviewSummarySerializer(case).data if case else None
 
     def get_image_url(self, scan):
         return scan.image.url if scan.image else None

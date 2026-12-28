@@ -19,6 +19,7 @@ urlpatterns = [
     path("api/admin/", include("accounts.admin_urls")),
     path("api/", include("farms.urls")),
     path("api/", include("scans.urls")),
+    path("api/", include("reviews.urls")),
     path("api/model/", ModelInfoView.as_view(), name="model-info"),
 ]
 

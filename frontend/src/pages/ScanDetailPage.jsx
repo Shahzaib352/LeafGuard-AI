@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 
 import AdvisoryNotice from "../components/AdvisoryNotice.jsx";
+import ExpertReview from "../components/ExpertReview.jsx";
 import AppHeader from "../components/AppHeader.jsx";
 import Button from "../components/Button.jsx";
 import Dialog from "../components/Dialog.jsx";
@@ -153,6 +154,8 @@ export default function ScanDetailPage() {
                   )}
                   <AdvisoryNotice className="mt-4" />
                 </section>
+
+                <ExpertReview scan={scan} onChange={setScan} />
 
                 <section className={card}>
                   <div className="flex items-center justify-between gap-2 mb-4">

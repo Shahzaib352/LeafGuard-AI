@@ -79,7 +79,7 @@ class FieldTimelineView(APIView):
 
     def get(self, request, pk):
         field = get_object_or_404(Field.objects.select_related("farm", "crop"), pk=pk, farm__owner=request.user)
-        scans = field.scans.filter(owner=request.user).select_related("crop", "field__farm", "disease").order_by("created_at", "id")
+        scans = field.scans.filter(owner=request.user).select_related("crop", "field__farm", "disease", "review__disease", "review__expert").order_by("created_at", "id")
         return Response({
             "field": {
                 "id": field.id, "name": field.name, "farm_id": field.farm_id, "farm_name": field.farm.name,
@@ -97,7 +97,7 @@ class ScanListCreateView(generics.ListCreateAPIView):
     throttle_classes = [ScanUploadThrottle]
 
     def get_queryset(self):
-        scans = Scan.objects.filter(owner=self.request.user).select_related("crop", "field__farm", "disease")
+        scans = Scan.objects.filter(owner=self.request.user).select_related("crop", "field__farm", "disease", "review__disease", "review__expert")
         return filter_scans(scans, self.request.query_params)
 
     def perform_create(self, serializer):
@@ -112,7 +112,7 @@ class ScanDetailView(generics.RetrieveUpdateDestroyAPIView):
     http_method_names = ["get", "patch", "delete", "head", "options"]
 
     def get_queryset(self):
-        return Scan.objects.filter(owner=self.request.user).select_related("crop", "field__farm")
+        return Scan.objects.filter(owner=self.request.user).select_related("crop", "field__farm", "review__disease", "review__expert")
 
     def perform_destroy(self, scan):
         scan.image.delete(save=False)

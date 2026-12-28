@@ -21,6 +21,10 @@ class IsExpertRole(HasRole):
     allowed_roles = ("expert",)
 
 
+class IsUserRole(HasRole):
+    allowed_roles = ("user",)
+
+
 class PasswordChangeNotRequired(BasePermission):
     """
     Blocks an expert who still has the temporary password an admin gave them.

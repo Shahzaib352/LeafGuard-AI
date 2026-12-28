@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router";
 
 import LanguageSwitch from "./LanguageSwitch.jsx";
+import NotificationBell from "./NotificationBell.jsx";
 import Logo from "./Logo.jsx";
 import { useAuth } from "../lib/auth.jsx";
 import { useLanguage } from "../lib/i18n.jsx";
@@ -49,6 +50,7 @@ export default function AppHeader() {
             <span className="text-sm font-semibold">{user?.full_name}</span>
             <span className="text-xs text-brand-muted">{user ? t(`roles.${user.role}`) : ""}</span>
           </div>
+          {user?.role === "user" && <NotificationBell />}
           <LanguageSwitch />
           <button
             type="button"

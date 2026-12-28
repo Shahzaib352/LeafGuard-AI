@@ -9,6 +9,7 @@ import AdminModelPage from "./pages/AdminModelPage.jsx";
 import AdminExpertsPage from "./pages/AdminExpertsPage.jsx";
 import AdminUsersPage from "./pages/AdminUsersPage.jsx";
 import CheckEmailPage from "./pages/CheckEmailPage.jsx";
+import ExpertCasePage from "./pages/ExpertCasePage.jsx";
 import ExpertDashboardPage from "./pages/ExpertDashboardPage.jsx";
 import FarmDetailPage from "./pages/FarmDetailPage.jsx";
 import FarmsPage from "./pages/FarmsPage.jsx";
@@ -69,6 +70,7 @@ export default function App() {
           {/* Admin only (AP-02 and expert accounts) */}
           <Route path="/admin/users" element={<RequireAuth roles={["admin"]}><AdminUsersPage /></RequireAuth>} />
           <Route path="/admin/crops" element={<RequireAuth roles={["admin"]}><AdminCatalogPage /></RequireAuth>} />
+          <Route path="/expert/cases/:caseId" element={<RequireAuth roles={["expert"]}><ExpertCasePage /></RequireAuth>} />
           <Route path="/admin/experts" element={<RequireAuth roles={["admin"]}><AdminExpertsPage /></RequireAuth>} />
 
           {/* AS-01 Registration and AS-03 Sign in */}
