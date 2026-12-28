@@ -194,16 +194,22 @@ class ThresholdSettingTests(TestCase):
 
 @unittest.skipIf(inference.ort is None, "ONNX Runtime is not installed on this Python version")
 class RealModelTests(TestCase):
-    """The real Vision 1.0 model and quality check."""
+    """The real models (Vision 1.0 and Pulse 1.0) and the quality check."""
 
-    def test_model_loads_and_predicts(self):
-        model = inference.get_model()
-        self.assertIsNotNone(model)
-        self.assertEqual(model.label, "Vision 1.0")
-        self.assertEqual(len(model.classes), 20)
-        image = Image.open(photo())
-        result = model.predict(image)
-        self.assertAlmostEqual(sum(p for _, p in result), 1.0, places=4)
+    def test_models_load_and_predict(self):
+        for name in ("Vision", "Pulse"):
+            release = ModelRelease.objects.get(name=name, version="1.0")
+            model = inference.get_model(release)
+            self.assertIsNotNone(model, name)
+            self.assertEqual(model.label, f"{name} 1.0")
+            self.assertEqual(len(model.classes), 20)
+            result = model.predict(Image.open(photo()))
+            self.assertAlmostEqual(sum(p for _, p in result), 1.0, places=4)
+
+    def test_active_release_decides_which_model_is_used(self):
+        self.assertIsNone(inference.get_model())  # nothing released yet
+        ModelRelease.objects.filter(name="Pulse").update(status="active")
+        self.assertEqual(inference.get_model().label, "Pulse 1.0")
 
     def test_quality_check(self):
         from .quality import check_quality

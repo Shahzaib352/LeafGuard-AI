@@ -272,4 +272,6 @@ if not DEBUG:
 
 
 # Sprint 3: the released AI model (vision.onnx + labels.json).
-AI_MODEL_DIR = os.getenv("AI_MODEL_DIR", str(BASE_DIR.parent / "ml" / "models" / "vision-1.0"))
+# Each model version has its own folder: ml/models/<name>-<version>/ (for example pulse-1.0)
+# with one .onnx file, labels.json and metrics.json. The admin chooses which one is used.
+AI_MODELS_ROOT = os.getenv("AI_MODELS_ROOT", str(BASE_DIR.parent / "ml" / "models"))

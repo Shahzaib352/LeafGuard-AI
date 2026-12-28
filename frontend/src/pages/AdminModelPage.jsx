@@ -73,7 +73,7 @@ function ReleaseDialog({ release, onSaved, onClose }) {
 }
 
 // Releasing or retiring is confirmed first.
-function ConfirmDialog({ release, status, onConfirm, onClose }) {
+function ConfirmDialog({ release, status, again, onConfirm, onClose }) {
   const i18n = useLanguage();
   const { t } = i18n;
   const [busy, setBusy] = useState(false);
@@ -91,13 +91,13 @@ function ConfirmDialog({ release, status, onConfirm, onClose }) {
   }
 
   return (
-    <Dialog title={t(status === "active" ? "adminModel.releaseTitle" : "adminModel.retireTitle", { model: label })} onClose={onClose}>
-      <p className="text-sm text-brand-dark mb-5">{t(status === "active" ? "adminModel.releaseText" : "adminModel.retireText")}</p>
+    <Dialog title={t(status === "active" ? (again ? "adminModel.useAgainTitle" : "adminModel.releaseTitle") : "adminModel.retireTitle", { model: label })} onClose={onClose}>
+      <p className="text-sm text-brand-dark mb-5">{t(status === "active" ? (again ? "adminModel.useAgainText" : "adminModel.releaseText") : "adminModel.retireText")}</p>
       {error && <div className="mb-4"><StatusMessage tone="error">{friendlyError(error, i18n)}</StatusMessage></div>}
       <div className="flex flex-col sm:flex-row gap-3">
         <Button variant="secondary" onClick={onClose}>{t("adminUsers.cancel")}</Button>
         <Button variant={status === "active" ? "primary" : "danger"} loading={busy} onClick={confirm}>
-          {t(status === "active" ? "adminModel.release" : "adminModel.retire")}
+          {t(status === "active" ? (again ? "adminModel.useAgain" : "adminModel.release") : "adminModel.retire")}
         </Button>
       </div>
     </Dialog>
@@ -271,6 +271,7 @@ export default function AdminModelPage() {
                       <div className="flex items-center gap-3 flex-wrap">
                         <span className="font-bold text-lg" dir="ltr">{modelLabel(release)}</span>
                         <span className={`text-xs font-bold px-2.5 py-1 rounded-full border ${pill[release.status]}`}>{t(`adminModel.status_${release.status}`)}</span>
+                        {!release.files_ready && <span className="text-xs font-bold px-2.5 py-1 rounded-full border bg-amber-50 border-amber-300 text-amber-900">{t("adminModel.filesMissing")}</span>}
                       </div>
                       <p className="text-xs text-brand-muted mt-1">
                         {t("adminModel.added", { date: formatDate(release.created_at) })}
@@ -281,8 +282,11 @@ export default function AdminModelPage() {
                     </div>
                     <div className="flex flex-wrap gap-2 shrink-0">
                       <button type="button" className={smallButton} onClick={() => setDialog({ type: "edit", release })}>{t("catalog.edit")}</button>
-                      {release.status === "upcoming" && (
+                      {release.status === "upcoming" && release.files_ready && (
                         <button type="button" className={smallButton} onClick={() => setDialog({ type: "confirm", release, status: "active" })}>{t("adminModel.release")}</button>
+                      )}
+                      {release.status === "retired" && release.files_ready && (
+                        <button type="button" className={smallButton} onClick={() => setDialog({ type: "confirm", release, status: "active", again: true })}>{t("adminModel.useAgain")}</button>
                       )}
                       {release.status === "active" && (
                         <button type="button" className={`${smallButton} text-red-800`} onClick={() => setDialog({ type: "confirm", release, status: "retired" })}>{t("adminModel.retire")}</button>
@@ -310,7 +314,7 @@ export default function AdminModelPage() {
 
       {dialog?.type === "edit" && <ReleaseDialog release={dialog.release} onSaved={done} onClose={() => setDialog(null)} />}
       {dialog?.type === "confirm" && (
-        <ConfirmDialog release={dialog.release} status={dialog.status} onConfirm={() => setStatus(dialog.release, dialog.status)} onClose={() => setDialog(null)} />
+        <ConfirmDialog release={dialog.release} status={dialog.status} again={dialog.again} onConfirm={() => setStatus(dialog.release, dialog.status)} onClose={() => setDialog(null)} />
       )}
     </div>
   );

@@ -1,0 +1,38 @@
+{
+  "name": "Apex",
+  "version": "1.0",
+  "image_size": 224,
+  "resize": 256,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "classes": [
+    "maize_common_rust",
+    "maize_gray_leaf_spot",
+    "maize_healthy",
+    "maize_leaf_blight",
+    "mango_anthracnose",
+    "mango_bacterial_canker",
+    "mango_die_back",
+    "mango_healthy",
+    "mango_powdery_mildew",
+    "mango_sooty_mould",
+    "not_leaf",
+    "rice_bacterial_leaf_blight",
+    "rice_brown_spot",
+    "rice_healthy",
+    "rice_leaf_blast",
+    "wheat_brown_rust",
+    "wheat_healthy",
+    "wheat_powdery_mildew",
+    "wheat_septoria",
+    "wheat_yellow_rust"
+  ]
+}

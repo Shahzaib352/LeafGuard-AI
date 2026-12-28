@@ -25,7 +25,7 @@ from pathlib import Path
 from django.conf import settings
 
 from .analysis import analyse_waiting
-from .inference import get_model
+from .inference import files_ready, get_model, model_folder
 from .models import AISettings, ModelRelease
 
 User = get_user_model()
@@ -45,10 +45,15 @@ class ModelInfoView(APIView):
 
 
 class AdminModelSerializer(serializers.ModelSerializer):
+    files_ready = serializers.SerializerMethodField()
+
     class Meta:
         model = ModelRelease
-        fields = ["id", "name", "version", "status", "notes", "released_at", "retired_at", "created_at"]
-        read_only_fields = ["id", "released_at", "retired_at", "created_at"]
+        fields = ["id", "name", "version", "status", "notes", "files_ready", "released_at", "retired_at", "created_at"]
+        read_only_fields = ["id", "files_ready", "released_at", "retired_at", "created_at"]
+
+    def get_files_ready(self, release):
+        return files_ready(release)
 
     def validate_name(self, value):
         value = " ".join(value.split())
@@ -64,9 +69,14 @@ class AdminModelSerializer(serializers.ModelSerializer):
 
     def validate_status(self, value):
         old = self.instance.status if self.instance else None
-        allowed = {None: {"upcoming"}, "upcoming": {"upcoming", "active"}, "active": {"active", "retired"}, "retired": {"retired"}}
+        # A retired version can be made active again (switch back to an older model).
+        allowed = {None: {"upcoming"}, "upcoming": {"upcoming", "active"}, "active": {"active", "retired"}, "retired": {"retired", "active"}}
         if value not in allowed[old]:
             raise serializers.ValidationError("This status change is not allowed.", code="model_status_not_allowed")
+        if value == "active" and old != "active" and not files_ready(self.instance):
+            raise serializers.ValidationError(
+                "The model files of this version are not on the server.", code="model_files_missing"
+            )
         return value
 
     def validate(self, attrs):
@@ -122,10 +132,11 @@ class AdminModelDetailView(generics.RetrieveUpdateAPIView):
         new_status = serializer.validated_data.get("status", release.status)
         now = timezone.now()
         extra = {}
-        if old["status"] == "upcoming" and new_status == "active":
+        if old["status"] in ("upcoming", "retired") and new_status == "active":
             # Releasing a model retires the one in use, so there is only ever one current model.
             ModelRelease.objects.filter(status="active").update(status="retired", retired_at=now)
             extra["released_at"] = now
+            extra["retired_at"] = None
         if old["status"] == "active" and new_status == "retired":
             extra["retired_at"] = now
         release = serializer.save(**extra)
@@ -156,9 +167,12 @@ class AdminAISettingsView(APIView):
 
     def _reply(self):
         current = AISettings.current()
-        metrics_file = Path(settings.AI_MODEL_DIR) / "metrics.json"
-        metrics = json.loads(metrics_file.read_text()) if metrics_file.exists() else {}
         model = get_model()
+        # Test results of the model in use; before any release, of the next one.
+        active = (ModelRelease.objects.filter(status="active").order_by("-released_at").first()
+                  or ModelRelease.objects.filter(status="upcoming").order_by("created_at").first())
+        metrics_file = model_folder(active) / "metrics.json" if active else None
+        metrics = json.loads(metrics_file.read_text()) if metrics_file and metrics_file.exists() else {}
         return Response({
             "confidence_threshold": str(current.confidence_threshold),
             "model_available": model is not None,

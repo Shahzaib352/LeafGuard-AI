@@ -1,7 +1,8 @@
 """
 Runs the trained leaf model (ONNX) on a photo. Used by aimodel.analysis.
 
-The model files live in ml/models/<name>-<version>/ (vision.onnx + labels.json).
+The model files live in ml/models/<name>-<version>/ (one .onnx file + labels.json),
+for example ml/models/pulse-1.0/. The model in use is the release the admin made active.
 ONNX Runtime is only installed where the Python version supports it (the server);
 without it, get_model() returns None and scans simply wait for analysis.
 """
@@ -36,6 +37,28 @@ def split_class(name):
     return crop, DISEASE_CODE.get(name, disease)
 
 
+def model_folder(release):
+    """Folder of a model version: ModelRelease 'Pulse' '1.0' -> ml/models/pulse-1.0"""
+    return Path(settings.AI_MODELS_ROOT) / f"{release.name.lower()}-{release.version}"
+
+
+def onnx_file(folder):
+    files = sorted(Path(folder).glob("*.onnx"))
+    if len(files) != 1:
+        raise ValueError(f"Expected one .onnx file in {folder}, found {len(files)}")
+    return files[0]
+
+
+def files_ready(release):
+    """True if the folder of this version has its model file and labels.json."""
+    folder = model_folder(release)
+    try:
+        onnx_file(folder)
+    except ValueError:
+        return False
+    return (folder / "labels.json").exists()
+
+
 class LeafModel:
     def __init__(self, folder):
         folder = Path(folder)
@@ -43,7 +66,7 @@ class LeafModel:
         self.classes = self.labels["classes"]
         self.label = f'{self.labels["name"]} {self.labels["version"]}'
         self.crops = {split_class(c)[0] for c in self.classes} - {None}
-        self.session = ort.InferenceSession(str(folder / "vision.onnx"), providers=["CPUExecutionProvider"])
+        self.session = ort.InferenceSession(str(onnx_file(folder)), providers=["CPUExecutionProvider"])
 
     def _prepare(self, image):
         image = ImageOps.exif_transpose(image).convert("RGB")
@@ -64,11 +87,20 @@ class LeafModel:
         return [(self.classes[i], float(probs[i])) for i in order]
 
 
-def get_model():
-    """The loaded model, or None if ONNX Runtime or the model files are missing."""
+def get_model(release=None):
+    """The loaded model of the active release (or of the given one).
+
+    None if ONNX Runtime is missing, no release is active, or its files are missing.
+    """
     if ort is None:
         return None
-    folder = Path(settings.AI_MODEL_DIR)
+    if release is None:
+        from .models import ModelRelease
+
+        release = ModelRelease.objects.filter(status="active").order_by("-released_at").first()
+        if release is None:
+            return None
+    folder = model_folder(release)
     with _lock:
         if folder not in _cache:
             try:
