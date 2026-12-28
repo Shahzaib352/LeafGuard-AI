@@ -43,3 +43,10 @@
 html:lang(ur) body * {
   line-height: 2.1;
 }
+
+/* Side panel (AppHeader): on computers the page moves aside while the panel
+   is open; on phones the panel slides over the page under a top bar. */
+div:has(> [data-app-panel]) { padding-top: 3.5rem; }
+@media (min-width: 768px) {
+  html[data-panel="open"] div:has(> [data-app-panel]) { padding-top: 0; padding-inline-start: 16rem; }
+}

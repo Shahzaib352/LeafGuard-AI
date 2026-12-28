@@ -87,6 +87,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     # ET-10: may this user's leaf photos be used to train the model?
     # Separate from the privacy notice, optional, and off unless the user turns it on.
     training_consent = models.BooleanField(default=False)
+    notification_sound = models.BooleanField(default=True)  # chime for new notifications (ER-05)
     training_consent_updated_at = models.DateTimeField(null=True, blank=True)
 
     objects = UserManager()

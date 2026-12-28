@@ -12,8 +12,8 @@ import { useLanguage } from "../lib/i18n.jsx";
 const select = "border border-brand-input-border rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-primary";
 const formatDate = (value) => new Date(value).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
-// ER-01: the expert's home page is the queue of cases sent by users.
-export default function ExpertDashboardPage() {
+// ER-01: the queue of cases sent by users (opened from the side panel).
+export default function ExpertQueuePage() {
   const { user } = useAuth();
   const i18n = useLanguage();
   const { t, language } = i18n;

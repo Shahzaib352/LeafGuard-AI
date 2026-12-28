@@ -4,20 +4,19 @@ import { GuestOnly, RequireAuth } from "./components/RouteGuards.jsx";
 import { AuthProvider, useAuth } from "./lib/auth.jsx";
 import AdminAuditPage from "./pages/AdminAuditPage.jsx";
 import AdminCatalogPage from "./pages/AdminCatalogPage.jsx";
-import AdminDashboardPage from "./pages/AdminDashboardPage.jsx";
 import AdminModelPage from "./pages/AdminModelPage.jsx";
 import AdminExpertsPage from "./pages/AdminExpertsPage.jsx";
 import AdminUsersPage from "./pages/AdminUsersPage.jsx";
 import CheckEmailPage from "./pages/CheckEmailPage.jsx";
 import ExpertCasePage from "./pages/ExpertCasePage.jsx";
-import ExpertDashboardPage from "./pages/ExpertDashboardPage.jsx";
+import ExpertQueuePage from "./pages/ExpertQueuePage.jsx";
+import Welcome from "./components/Welcome.jsx";
 import FarmDetailPage from "./pages/FarmDetailPage.jsx";
 import FarmsPage from "./pages/FarmsPage.jsx";
 import DiseaseDetailPage from "./pages/DiseaseDetailPage.jsx";
 import DiseaseLibraryPage from "./pages/DiseaseLibraryPage.jsx";
 import FieldTimelinePage from "./pages/FieldTimelinePage.jsx";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage.jsx";
-import HomePage from "./pages/HomePage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import ModelInfoPage from "./pages/ModelInfoPage.jsx";
 import NewScanPage from "./pages/NewScanPage.jsx";
@@ -32,12 +31,9 @@ import SetPasswordPage from "./pages/SetPasswordPage.jsx";
 import SetupCheckPage from "./pages/SetupCheckPage.jsx";
 import VerifyEmailPage from "./pages/VerifyEmailPage.jsx";
 
-// The start page depends on the role: users, experts and admins each have their own.
+// The start page: the same clean welcome page for every role (users also get the scan buttons).
 function RoleHome() {
-  const { user } = useAuth();
-  if (user.role === "admin") return <AdminDashboardPage />;
-  if (user.role === "expert") return <ExpertDashboardPage />;
-  return <HomePage />;
+  return <Welcome />;
 }
 
 // All pages of the app are listed here. Each story adds its own page.
@@ -70,6 +66,7 @@ export default function App() {
           {/* Admin only (AP-02 and expert accounts) */}
           <Route path="/admin/users" element={<RequireAuth roles={["admin"]}><AdminUsersPage /></RequireAuth>} />
           <Route path="/admin/crops" element={<RequireAuth roles={["admin"]}><AdminCatalogPage /></RequireAuth>} />
+          <Route path="/expert/cases" element={<RequireAuth roles={["expert"]}><ExpertQueuePage /></RequireAuth>} />
           <Route path="/expert/cases/:caseId" element={<RequireAuth roles={["expert"]}><ExpertCasePage /></RequireAuth>} />
           <Route path="/admin/experts" element={<RequireAuth roles={["admin"]}><AdminExpertsPage /></RequireAuth>} />
 

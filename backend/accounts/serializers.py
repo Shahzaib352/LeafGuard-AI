@@ -122,7 +122,7 @@ class UserSerializer(serializers.ModelSerializer):
         fields = [
             "id", "email", "full_name", "phone", "role",
             "preferred_language", "is_email_verified", "date_joined", "must_change_password",
-            "training_consent", "training_consent_updated_at",
+            "training_consent", "training_consent_updated_at", "notification_sound",
         ]
         read_only_fields = fields
 
@@ -154,7 +154,7 @@ class ProfileSerializer(serializers.ModelSerializer):
         fields = [
             "id", "email", "full_name", "phone", "role",
             "preferred_language", "is_email_verified", "date_joined",
-            "training_consent", "training_consent_updated_at",
+            "training_consent", "training_consent_updated_at", "notification_sound",
         ]
         read_only_fields = [
             "id", "email", "role", "is_email_verified", "date_joined", "training_consent_updated_at",

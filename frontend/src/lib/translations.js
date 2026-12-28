@@ -176,7 +176,7 @@ export const translations = {
       newLink: "Ask for a new link",
       done: "Your password has been changed. Please sign in with your new password.",
     },
-    nav: { home: "Home", newScan: "New Scan", scans: "My Scans", farms: "My Farms", users: "Users", profile: "Profile", dashboard: "Dashboard", experts: "Experts", catalog: "Crops & Diseases", aiModel: "AI Model", audit: "Audit Log" },
+    nav: { library: "Disease Library", about: "About LeafGuard AI", cases: "Cases to review", recent: "Recent scans", panel: "Main menu", openPanel: "Open menu", closePanel: "Close menu", home: "Home", newScan: "New Scan", scans: "My Scans", farms: "My Farms", users: "Users", profile: "Profile", dashboard: "Dashboard", experts: "Experts", catalog: "Crops & Diseases", aiModel: "AI Model", audit: "Audit Log" },
     home: {
       title: "Welcome to LeafGuard AI",
       signedInAs: "Signed in as",
@@ -569,6 +569,8 @@ export const translations = {
       reason: "Reason",
     },
     notify: {
+      soundTitle: "Notification sound",
+      soundText: "Play a short sound when a new notification arrives.",
       label: "Notifications",
       empty: "No notifications yet.",
       review_done: "An expert has reviewed your scan",
@@ -604,6 +606,14 @@ export const translations = {
       submit: "Save decision",
       fillIn: "Choose a result and write a short reason.",
       saved: "Your decision has been saved and the user has been told.",
+    },
+    welcome: {
+      hello: "Hello {name}",
+      user: "Check a leaf in seconds",
+      expert: "Your cases are in the menu",
+      admin: "Everything you manage is in the menu",
+      upload: "Upload a photo",
+      camera: "Take a photo",
     },
     knowledge: {
       libraryTitle: "Disease Library",
@@ -1038,7 +1048,7 @@ export const translations = {
       newLink: "نیا لنک منگوائیں",
       done: "آپ کا پاس ورڈ تبدیل ہو گیا ہے۔ براہِ کرم نئے پاس ورڈ سے لاگ اِن کریں۔",
     },
-    nav: { home: "ہوم", newScan: "نیا اسکین", scans: "میرے اسکین", farms: "میرے فارم", users: "صارفین", profile: "پروفائل", dashboard: "ڈیش بورڈ", experts: "ماہرین", catalog: "فصلیں اور بیماریاں", aiModel: "AI ماڈل", audit: "آڈٹ لاگ" },
+    nav: { library: "بیماریوں کی لائبریری", about: "LeafGuard AI کے بارے میں", cases: "جائزے کے لیے کیسز", recent: "حالیہ اسکین", panel: "مرکزی مینو", openPanel: "مینو کھولیں", closePanel: "مینو بند کریں", home: "ہوم", newScan: "نیا اسکین", scans: "میرے اسکین", farms: "میرے فارم", users: "صارفین", profile: "پروفائل", dashboard: "ڈیش بورڈ", experts: "ماہرین", catalog: "فصلیں اور بیماریاں", aiModel: "AI ماڈل", audit: "آڈٹ لاگ" },
     home: {
       libraryTitle: "بیماریوں کی لائبریری",
       libraryText: "ہر معاون بیماری کی علامات، علاج اور بچاؤ پڑھیں۔",
@@ -1431,6 +1441,8 @@ export const translations = {
       reason: "وجہ",
     },
     notify: {
+      soundTitle: "اطلاع کی آواز",
+      soundText: "نئی اطلاع آنے پر مختصر آواز چلائیں۔",
       label: "اطلاعات",
       empty: "ابھی کوئی اطلاع نہیں۔",
       review_done: "ماہر نے آپ کے اسکین کا جائزہ لے لیا ہے",
@@ -1466,6 +1478,14 @@ export const translations = {
       submit: "فیصلہ محفوظ کریں",
       fillIn: "نتیجہ چنیں اور مختصر وجہ لکھیں۔",
       saved: "آپ کا فیصلہ محفوظ ہو گیا ہے اور صارف کو اطلاع دے دی گئی ہے۔",
+    },
+    welcome: {
+      hello: "السلام علیکم \u2068{name}\u2069",
+      user: "چند سیکنڈ میں پتا چیک کریں",
+      expert: "آپ کے کیسز مینو میں ہیں",
+      admin: "آپ کے انتظام کی ہر چیز مینو میں ہے",
+      upload: "تصویر اپ لوڈ کریں",
+      camera: "تصویر کھینچیں",
     },
     knowledge: {
       libraryTitle: "بیماریوں کی لائبریری",

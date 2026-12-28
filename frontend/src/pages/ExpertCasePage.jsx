@@ -72,7 +72,7 @@ export default function ExpertCasePage() {
     <div className="min-h-screen bg-brand-cream">
       <AppHeader />
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
-        <Link to="/" className="text-sm text-brand-muted hover:underline">‹ {t("expertCase.back")}</Link>
+        <Link to="/expert/cases" className="text-sm text-brand-muted hover:underline">‹ {t("expertCase.back")}</Link>
         <h1 className="text-3xl font-bold tracking-tight mt-3 mb-6">{t("expertCase.title")}</h1>
         {message && <div className="mb-5"><StatusMessage tone={message.tone}>{message.text}</StatusMessage></div>}
         {scan && (

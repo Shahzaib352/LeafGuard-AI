@@ -21,7 +21,7 @@ export default function NewScanPage() {
   const { t } = i18n;
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const [mode, setMode] = useState("upload"); // upload | camera
+  const [mode, setMode] = useState(params.get("mode") === "camera" ? "camera" : "upload"); // upload | camera
   const [photo, setPhoto] = useState(null); // { file, url, source }
   const [photoError, setPhotoError] = useState(null);
   const [dragging, setDragging] = useState(false);

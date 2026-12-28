@@ -2,9 +2,32 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { apiGet, apiPost } from "../lib/api.js";
+import { useAuth } from "../lib/auth.jsx";
 import { useLanguage } from "../lib/i18n.jsx";
 
 const formatDate = (value) => new Date(value).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+// A short soft two-note chime, made in the browser (no sound file needed).
+function chime() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [[880, 0], [1320, 0.16]].forEach(([freq, at]) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime + at);
+      gain.gain.exponentialRampToValueAtTime(0.15, ctx.currentTime + at + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + at + 0.35);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(ctx.currentTime + at);
+      osc.stop(ctx.currentTime + at + 0.4);
+    });
+    setTimeout(() => ctx.close(), 1000);
+  } catch {
+    // no sound available
+  }
+}
 
 // ER-05: the bell in the top bar. Checks for new messages every minute.
 export default function NotificationBell() {
@@ -13,8 +36,16 @@ export default function NotificationBell() {
   const [data, setData] = useState({ unread: 0, results: [] });
   const [open, setOpen] = useState(false);
   const box = useRef(null);
+  const { user } = useAuth();
+  const lastUnread = useRef(null);
+  const soundOn = user?.notification_sound !== false;
 
-  const load = useCallback(() => apiGet("/api/notifications/").then(setData).catch(() => {}), []);
+  const load = useCallback(() => apiGet("/api/notifications/").then((d) => {
+    // Play the chime when a new notification arrives (not on the first check).
+    if (lastUnread.current !== null && d.unread > lastUnread.current && soundOn) chime();
+    lastUnread.current = d.unread;
+    setData(d);
+  }).catch(() => {}), [soundOn]);
   useEffect(() => {
     load();
     const timer = setInterval(load, 60000);
@@ -48,7 +79,7 @@ export default function NotificationBell() {
         )}
       </button>
       {open && (
-        <div className="absolute end-0 mt-2 w-72 bg-white border border-brand-input-border rounded-2xl shadow-lg z-20 p-2">
+        <div className="absolute bottom-full start-0 mb-2 w-72 bg-white border border-brand-input-border rounded-2xl shadow-lg z-20 p-2">
           {data.results.length === 0 && <p className="text-sm text-brand-muted p-3">{t("notify.empty")}</p>}
           {data.results.map((item) => (
             <button key={item.id} type="button" onClick={() => openItem(item)}

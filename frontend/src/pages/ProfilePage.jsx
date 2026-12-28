@@ -310,6 +310,46 @@ function ConsentCard() {
   );
 }
 
+// ER-05: play a sound when a new notification arrives. Saved as soon as it changes.
+function SoundCard() {
+  const i18n = useLanguage();
+  const { t } = i18n;
+  const { user, saveProfile } = useAuth();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
+  const on = user.notification_sound !== false;
+
+  async function toggle() {
+    setSaving(true);
+    setError(null);
+    try {
+      await saveProfile({ notification_sound: !on });
+    } catch (err) {
+      setError(err);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section className={`${card} space-y-3`}>
+      {error && <StatusMessage tone="error">{friendlyError(error, i18n)}</StatusMessage>}
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h2 id="sound-label" className="font-bold text-lg">{t("notify.soundTitle")}</h2>
+          <p className="text-sm text-brand-muted">{t("notify.soundText")}</p>
+        </div>
+        <button type="button" role="switch" aria-checked={on} aria-labelledby="sound-label" disabled={saving} onClick={toggle} data-testid="sound-switch"
+          className={`shrink-0 inline-flex items-center gap-2 rounded-full px-1 py-1 w-24 transition focus:outline-none focus:ring-2 focus:ring-brand-accent focus:ring-offset-2 disabled:opacity-60 ${on ? "bg-brand-primary justify-end" : "bg-brand-input-border justify-start"}`}>
+          {on && <span className="text-white text-xs font-bold px-2">{t("dataPrivacy.consentOn")}</span>}
+          <span className="h-7 w-7 rounded-full bg-white shadow" aria-hidden="true" />
+          {!on && <span className="text-brand-dark text-xs font-bold px-2">{t("dataPrivacy.consentOff")}</span>}
+        </button>
+      </div>
+    </section>
+  );
+}
+
 // AS-10: confirm deletion with the password, after listing what will be deleted.
 function DeleteAccountDialog({ onClose }) {
   const i18n = useLanguage();
@@ -423,6 +463,7 @@ export default function ProfilePage() {
         <div className="grid gap-6 lg:grid-cols-2 items-start">
           <DetailsForm />
           <PasswordForm />
+          {user.role === "user" && <SoundCard />}
           {user.role === "user" && <ConsentCard />}
           <DataCard />
         </div>
