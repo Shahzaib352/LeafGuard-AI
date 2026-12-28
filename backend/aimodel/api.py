@@ -18,7 +18,15 @@ from accounts.permissions import IsAdminRole
 from audit.models import AuditLog, record
 from scans.models import Scan
 
-from .models import ModelRelease
+import json
+from decimal import Decimal
+from pathlib import Path
+
+from django.conf import settings
+
+from .analysis import analyse_waiting
+from .inference import get_model
+from .models import AISettings, ModelRelease
 
 User = get_user_model()
 
@@ -128,3 +136,50 @@ class AdminModelDetailView(generics.RetrieveUpdateAPIView):
             return
         action = AuditLog.Action.MODEL_RELEASED if extra.get("released_at") else AuditLog.Action.MODEL_CHANGED
         record(self.request.user, action, details={"model": release.label, "changes": changes})
+        if extra.get("released_at"):
+            # Scans uploaded while no model was released are analysed now.
+            transaction.on_commit(analyse_waiting)
+
+
+
+class AISettingsSerializer(serializers.Serializer):
+    confidence_threshold = serializers.DecimalField(
+        max_digits=3, decimal_places=2, min_value=Decimal("0.30"), max_value=Decimal("0.95")
+    )
+
+
+class AdminAISettingsView(APIView):
+    """AP-06: GET/PATCH /api/admin/ai-settings/ - the confidence threshold, with the
+    test-set table that shows how many results are kept and how accurate they are."""
+
+    permission_classes = [IsAdminRole]
+
+    def _reply(self):
+        current = AISettings.current()
+        metrics_file = Path(settings.AI_MODEL_DIR) / "metrics.json"
+        metrics = json.loads(metrics_file.read_text()) if metrics_file.exists() else {}
+        model = get_model()
+        return Response({
+            "confidence_threshold": str(current.confidence_threshold),
+            "model_available": model is not None,
+            "model_files": model.label if model else None,
+            "test_accuracy": metrics.get("test_accuracy"),
+            "test_macro_f1": metrics.get("test_macro_f1"),
+            "threshold_table": metrics.get("threshold_table", []),
+        })
+
+    def get(self, request):
+        return self._reply()
+
+    def patch(self, request):
+        serializer = AISettingsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        current = AISettings.current()
+        new = serializer.validated_data["confidence_threshold"]
+        if new != current.confidence_threshold:
+            record(request.user, AuditLog.Action.AI_SETTINGS_CHANGED, details={
+                "changes": {"confidence_threshold": [str(current.confidence_threshold), str(new)]}
+            })
+            current.confidence_threshold = new
+            current.save()
+        return self._reply()

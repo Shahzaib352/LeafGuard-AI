@@ -21,6 +21,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.throttling import UserRateThrottle
 
 from accounts.permissions import PasswordChangeNotRequired
+from aimodel.analysis import analyse_safely
 from farms.models import Field
 from farms.permissions import IsUserRole
 from farms.serializers import CropSerializer
@@ -100,7 +101,8 @@ class ScanListCreateView(generics.ListCreateAPIView):
         return filter_scans(scans, self.request.query_params)
 
     def perform_create(self, serializer):
-        serializer.save(owner=self.request.user)
+        scan = serializer.save(owner=self.request.user)
+        analyse_safely(scan)  # Sprint 3: the result is ready in the reply (well under 5 seconds)
 
 
 class ScanDetailView(generics.RetrieveUpdateDestroyAPIView):

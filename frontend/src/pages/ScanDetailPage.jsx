@@ -7,6 +7,7 @@ import Button from "../components/Button.jsx";
 import Dialog from "../components/Dialog.jsx";
 import { BackIcon } from "../components/FarmIcons.jsx";
 import ScanOptions from "../components/ScanOptions.jsx";
+import ScanResult from "../components/ScanResult.jsx";
 import ScanStatus from "../components/ScanStatus.jsx";
 import StatusMessage from "../components/StatusMessage.jsx";
 import { apiGet, apiRequest, mediaUrl } from "../lib/api.js";
@@ -135,22 +136,7 @@ export default function ScanDetailPage() {
                     <h2 className="font-bold text-lg">{t("scanDetail.result")}</h2>
                     <ScanStatus status={scan.status} />
                   </div>
-                  {scan.status === "analysed" && scan.disease_detail ? (
-                    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm" data-testid="scan-result">
-                      <dt className="text-brand-muted">{t("scanDetail.disease")}</dt>
-                      <dd className="font-bold">{language === "ur" ? scan.disease_detail.name_ur : scan.disease_detail.name_en}</dd>
-                      {scan.confidence && (<>
-                        <dt className="text-brand-muted">{t("scanDetail.confidence")}</dt>
-                        <dd>{Math.round(Number(scan.confidence) * 100)}%</dd>
-                      </>)}
-                      {scan.severity && (<>
-                        <dt className="text-brand-muted">{t("scanDetail.severity")}</dt>
-                        <dd>{t(`severity.${scan.severity}`)}</dd>
-                      </>)}
-                    </dl>
-                  ) : (
-                    <p className="text-sm text-brand-muted">{t("scanDetail.waitingText")}</p>
-                  )}
+                  <ScanResult scan={scan} />
                   {disease && (
                     <div className="mt-4 border-t border-brand-input-border pt-4 space-y-3" data-testid="disease-info">
                       <p className="text-sm">{pick(disease, "description", language)}</p>

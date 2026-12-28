@@ -136,6 +136,9 @@ export default function ScansPage() {
                         <span className="font-bold">{scan.crop_detail ? cropName(scan.crop_detail, language) : t("scans.cropUnknown")}</span>
                         <ScanStatus status={scan.status} />
                       </div>
+                      {scan.status === "analysed" && scan.is_healthy && (
+                        <p className="text-sm font-semibold text-green-800">{t("result.healthy")}</p>
+                      )}
                       {scan.disease_detail && (
                         <p className="text-sm font-semibold">
                           {language === "ur" ? scan.disease_detail.name_ur : scan.disease_detail.name_en}

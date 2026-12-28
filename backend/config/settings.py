@@ -268,3 +268,7 @@ if not DEBUG:
         "handlers": {"console": {"class": "logging.StreamHandler"}},
         "root": {"handlers": ["console"], "level": "WARNING"},
     }
+
+
+# Sprint 3: the released AI model (vision.onnx + labels.json).
+AI_MODEL_DIR = os.getenv("AI_MODEL_DIR", str(BASE_DIR.parent / "ml" / "models" / "vision-1.0"))

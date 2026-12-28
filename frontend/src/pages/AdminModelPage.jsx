@@ -104,6 +104,86 @@ function ConfirmDialog({ release, status, onConfirm, onClose }) {
   );
 }
 
+// AP-06: the confidence threshold. Below it, results are shown as "not sure" (ET-05).
+function ThresholdCard() {
+  const i18n = useLanguage();
+  const { t } = i18n;
+  const [data, setData] = useState(null);
+  const [value, setValue] = useState("");
+  const [message, setMessage] = useState(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    apiGet("/api/admin/ai-settings/").then((d) => {
+      setData(d);
+      setValue(String(Math.round(Number(d.confidence_threshold) * 100)));
+    }).catch((err) => setMessage({ tone: "error", text: friendlyError(err, i18n) }));
+  }, [i18n]);
+
+  async function save(event) {
+    event.preventDefault();
+    setSaving(true);
+    setMessage(null);
+    try {
+      const d = await apiRequest("/api/admin/ai-settings/", { method: "PATCH", body: { confidence_threshold: (Number(value) / 100).toFixed(2) } });
+      setData(d);
+      setMessage({ tone: "success", text: t("adminModel.thresholdSaved") });
+    } catch (err) {
+      setMessage({ tone: "error", text: err.status === 400 ? t("adminModel.thresholdRange") : friendlyError(err, i18n) });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!data) return message ? <StatusMessage tone={message.tone}>{message.text}</StatusMessage> : null;
+  const current = Math.round(Number(data.confidence_threshold) * 100);
+  return (
+    <section className={card} data-testid="threshold-card">
+      <h2 className="font-bold text-lg mb-1">{t("adminModel.thresholdTitle")}</h2>
+      <p className="text-sm text-brand-muted mb-4">{t("adminModel.thresholdText")}</p>
+      {message && <div className="mb-4"><StatusMessage tone={message.tone}>{message.text}</StatusMessage></div>}
+      <form onSubmit={save} className="flex flex-wrap items-end gap-3 mb-5">
+        <div>
+          <label htmlFor="threshold" className="block text-sm font-semibold mb-1">{t("adminModel.thresholdLabel")}</label>
+          <div className="flex items-center gap-2">
+            <input id="threshold" type="number" min="30" max="95" step="1" value={value} onChange={(e) => setValue(e.target.value)}
+              className="w-24 border border-brand-input-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary" />
+            <span className="text-sm">%</span>
+          </div>
+        </div>
+        <div className="w-32"><Button type="submit" loading={saving}>{t("catalog.save")}</Button></div>
+      </form>
+      {data.threshold_table.length > 0 && (
+        <>
+          <p className="text-sm font-semibold mb-2">{t("adminModel.tableTitle", { accuracy: Math.round(data.test_accuracy * 1000) / 10 })}</p>
+          <div className="overflow-x-auto">
+            <table className="text-sm w-full max-w-lg">
+              <thead><tr className="text-start text-brand-muted">
+                <th className="text-start py-1 pe-4">{t("adminModel.colThreshold")}</th>
+                <th className="text-start py-1 pe-4">{t("adminModel.colKept")}</th>
+                <th className="text-start py-1">{t("adminModel.colAccuracy")}</th>
+              </tr></thead>
+              <tbody>
+                {data.threshold_table.map((row) => {
+                  const pct = Math.round(row.threshold * 100);
+                  return (
+                    <tr key={row.threshold} className={`border-t border-brand-input-border ${pct === current ? "font-bold" : ""}`}>
+                      <td className="py-1 pe-4"><bdi>{pct}%</bdi>{pct === current && ` · ${t("adminModel.current")}`}</td>
+                      <td className="py-1 pe-4"><bdi>{(row.kept * 100).toFixed(1)}%</bdi></td>
+                      <td className="py-1"><bdi>{row.accuracy_of_kept == null ? "–" : `${(row.accuracy_of_kept * 100).toFixed(1)}%`}</bdi></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+      {!data.model_available && <p className="text-sm text-amber-900 mt-4">{t("adminModel.noModelFiles")}</p>}
+    </section>
+  );
+}
+
 // ET-02 (admin side): model versions, their status and notes, and the training data.
 export default function AdminModelPage() {
   const i18n = useLanguage();
@@ -179,6 +259,8 @@ export default function AdminModelPage() {
                 </p>
               </div>
             </div>
+
+            <ThresholdCard />
 
             <section className={card}>
               <h2 className="font-bold text-lg mb-4">{t("adminModel.versions")}</h2>

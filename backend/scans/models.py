@@ -34,6 +34,10 @@ class Scan(models.Model):
     class Status(models.TextChoices):
         PENDING = "pending", "Waiting for analysis"
         ANALYSED = "analysed", "Analysed"
+        UNCERTAIN = "uncertain", "Not sure"                 # ET-05
+        NOT_LEAF = "not_leaf", "Not a leaf"                 # ET-03
+        POOR_QUALITY = "poor_quality", "Photo not usable"   # DD-05
+        UNSUPPORTED = "unsupported", "Not supported"        # ET-04
 
     class Severity(models.TextChoices):
         # FM-05: how badly the leaf is affected. Filled in by the model from Sprint 3.
@@ -56,6 +60,15 @@ class Scan(models.Model):
     confidence = models.DecimalField(max_digits=5, decimal_places=4, null=True, blank=True)
     severity = models.CharField(max_length=10, choices=Severity.choices, blank=True)
     analysed_at = models.DateTimeField(null=True, blank=True)
+    is_healthy = models.BooleanField(default=False)
+    quality_issue = models.CharField(max_length=20, blank=True)       # DD-05: too_dark, too_blurry, ...
+    crop_auto = models.BooleanField(default=False)                     # DD-04: crop filled in by the model
+    crop_mismatch = models.BooleanField(default=False)                 # chosen crop differs from what the model sees
+    predicted_crop = models.ForeignKey(
+        "farms.Crop", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    top_predictions = models.JSONField(default=list, blank=True)       # ET-06
+    model_version = models.CharField(max_length=40, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

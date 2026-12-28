@@ -13,6 +13,7 @@ urlpatterns = [
     path("diseases/<int:pk>/", farms_admin.AdminDiseaseDetailView.as_view(), name="admin-disease"),
     path("models/", model_api.AdminModelListCreateView.as_view(), name="admin-models"),
     path("models/<int:pk>/", model_api.AdminModelDetailView.as_view(), name="admin-model"),
+    path("ai-settings/", model_api.AdminAISettingsView.as_view(), name="admin-ai-settings"),
     path("audit/", audit_api.AuditLogListView.as_view(), name="admin-audit"),
     path("stats/", admin_api.AdminStatsView.as_view(), name="admin-stats"),
     path("users/", admin_api.AdminUserListView.as_view(), name="admin-users"),

@@ -28,3 +28,5 @@ ml/data/
 .vscode/
 Thumbs.db
 .DS_Store
+# The released model is kept in the repo (16 MB) so the server gets it with git pull.
+!ml/models/*/vision.onnx

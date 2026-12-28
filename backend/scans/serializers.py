@@ -36,17 +36,20 @@ class ScanSerializer(serializers.ModelSerializer):
     crop_detail = CropSerializer(source="crop", read_only=True)
     field_detail = ScanFieldSerializer(source="field", read_only=True)
     disease_detail = DiseaseSerializer(source="disease", read_only=True)
+    predicted_crop_detail = CropSerializer(source="predicted_crop", read_only=True)
 
     class Meta:
         model = Scan
         fields = [
             "id", "image", "image_url", "image_width", "image_height", "source", "crop", "crop_detail",
             "field", "field_detail", "status", "disease", "disease_detail", "confidence", "severity",
-            "analysed_at", "created_at", "updated_at",
+            "analysed_at", "is_healthy", "quality_issue", "crop_auto", "crop_mismatch", "predicted_crop_detail",
+            "top_predictions", "model_version", "created_at", "updated_at",
         ]
         read_only_fields = [
             "id", "image_width", "image_height", "status", "disease", "confidence", "severity",
-            "analysed_at", "created_at", "updated_at",
+            "analysed_at", "is_healthy", "quality_issue", "crop_auto", "crop_mismatch", "top_predictions",
+            "model_version", "created_at", "updated_at",
         ]
 
     def get_image_url(self, scan):

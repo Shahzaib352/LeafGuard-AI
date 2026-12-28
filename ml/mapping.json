@@ -1,0 +1,306 @@
+{
+ "classes": [
+  "wheat_yellow_rust",
+  "wheat_brown_rust",
+  "wheat_septoria",
+  "wheat_powdery_mildew",
+  "wheat_healthy",
+  "rice_bacterial_leaf_blight",
+  "rice_brown_spot",
+  "rice_leaf_blast",
+  "rice_healthy",
+  "maize_common_rust",
+  "maize_leaf_blight",
+  "maize_gray_leaf_spot",
+  "maize_healthy",
+  "mango_anthracnose",
+  "mango_powdery_mildew",
+  "mango_sooty_mould",
+  "mango_die_back",
+  "mango_bacterial_canker",
+  "mango_healthy"
+ ],
+ "sources": {
+  "fwcj7stb8r": {
+   "name": "Rice Leaf Disease Image Samples (Sethy et al.)",
+   "licence": "CC BY 4.0",
+   "doi": "10.17632/fwcj7stb8r.2",
+   "rules": [
+    [
+     "/bacterialblight",
+     "rice_bacterial_leaf_blight"
+    ],
+    [
+     "/blast",
+     "rice_leaf_blast"
+    ],
+    [
+     "/brownspot",
+     "rice_brown_spot"
+    ]
+   ]
+  },
+  "kx9rx8p2mz": {
+   "name": "RiceLeafBD",
+   "licence": "CC BY 4.0",
+   "doi": "10.17632/kx9rx8p2mz.1",
+   "rules": [
+    [
+     "/bacterial leaf blight",
+     "rice_bacterial_leaf_blight"
+    ],
+    [
+     "/brown spot",
+     "rice_brown_spot"
+    ],
+    [
+     "/healthy leaf",
+     "rice_healthy"
+    ]
+   ]
+  },
+  "hx6f852hw4": {
+   "name": "Rice Leaf Bacterial and Fungal Disease Dataset",
+   "licence": "CC BY 4.0",
+   "doi": "10.17632/hx6f852hw4.2",
+   "exclude": [
+    "augmented"
+   ],
+   "rules": [
+    [
+     "/bacterial leaf blight",
+     "rice_bacterial_leaf_blight"
+    ],
+    [
+     "/brown spot",
+     "rice_brown_spot"
+    ],
+    [
+     "/leaf blast",
+     "rice_leaf_blast"
+    ],
+    [
+     "/healthy rice leaf",
+     "rice_healthy"
+    ]
+   ]
+  },
+  "3myfctrgk3": {
+   "name": "MLD: Multi-Class Maize Leaf Disease Dataset",
+   "licence": "CC BY 4.0",
+   "doi": "10.17632/3myfctrgk3.1",
+   "rules": [
+    [
+     "/gray_spot",
+     "maize_gray_leaf_spot"
+    ],
+    [
+     "/leaf_blight",
+     "maize_leaf_blight"
+    ],
+    [
+     "/healthy",
+     "maize_healthy"
+    ]
+   ]
+  },
+  "sb4wwjs8bz": {
+   "name": "Open-Source Multi-Format Maize Leaf Image Dataset",
+   "licence": "CC BY 4.0",
+   "doi": "10.17632/sb4wwjs8bz.1",
+   "exclude": [
+    "augmented",
+    "annotation",
+    "converted raw"
+   ],
+   "rules": [
+    [
+     "raw_image/common_rust",
+     "maize_common_rust"
+    ],
+    [
+     "raw_image/corn_leaf_blight",
+     "maize_leaf_blight"
+    ],
+    [
+     "raw_image/gray_leaf_spot",
+     "maize_gray_leaf_spot"
+    ],
+    [
+     "raw_image/healthy_leaf",
+     "maize_healthy"
+    ]
+   ]
+  },
+  "hmkd6nbngr": {
+   "name": "Corn Leaf Disease Classification Dataset (mixed origin, includes PlantVillage-style images)",
+   "licence": "CC BY 4.0 (stated; mixed origin)",
+   "doi": "10.17632/hmkd6nbngr.1",
+   "exclude_files": [
+    "_aug",
+    "flip",
+    "rotat",
+    "copy"
+   ],
+   "rules": [
+    [
+     "/common rust",
+     "maize_common_rust"
+    ],
+    [
+     "/corn leaf blight",
+     "maize_leaf_blight"
+    ],
+    [
+     "/gray leaf spot",
+     "maize_gray_leaf_spot"
+    ],
+    [
+     "/healthy",
+     "maize_healthy"
+    ]
+   ]
+  },
+  "rjr2jvhdfy": {
+   "name": "MLD-BD Mango Leaf Disease Dataset",
+   "licence": "CC BY 4.0",
+   "doi": "10.17632/rjr2jvhdfy.2",
+   "exclude": [
+    "__macosx",
+    "agumented",
+    "augmented"
+   ],
+   "rules": [
+    [
+     "/anthracnose",
+     "mango_anthracnose"
+    ],
+    [
+     "/bacterial_canker",
+     "mango_bacterial_canker"
+    ],
+    [
+     "/die_back",
+     "mango_die_back"
+    ],
+    [
+     "/healthy",
+     "mango_healthy"
+    ]
+   ]
+  },
+  "7ghdbftp54": {
+   "name": "Mango Leaf Disease Dataset (Pabna)",
+   "licence": "CC BY 4.0",
+   "doi": "10.17632/7ghdbftp54.1",
+   "exclude": [
+    "augmented"
+   ],
+   "rules": [
+    [
+     "process data/anthracnose",
+     "mango_anthracnose"
+    ],
+    [
+     "process data/bacterial canker",
+     "mango_bacterial_canker"
+    ],
+    [
+     "process data/die back",
+     "mango_die_back"
+    ],
+    [
+     "process data/healthy",
+     "mango_healthy"
+    ],
+    [
+     "process data/powdery mildew",
+     "mango_powdery_mildew"
+    ],
+    [
+     "process data/sooty mould",
+     "mango_sooty_mould"
+    ]
+   ]
+  },
+  "hxsnvwty3r": {
+   "name": "MangoLeafBD",
+   "licence": "CC BY-NC 3.0 (non-commercial: FYP use only)",
+   "doi": "10.17632/hxsnvwty3r.1",
+   "rules": [
+    [
+     "/anthracnose",
+     "mango_anthracnose"
+    ],
+    [
+     "/bacterial canker",
+     "mango_bacterial_canker"
+    ],
+    [
+     "/die back",
+     "mango_die_back"
+    ],
+    [
+     "/healthy",
+     "mango_healthy"
+    ],
+    [
+     "/powdery mildew",
+     "mango_powdery_mildew"
+    ],
+    [
+     "/sooty mould",
+     "mango_sooty_mould"
+    ]
+   ]
+  },
+  "wgd66f8n6h": {
+   "name": "Wheat Leaf Dataset (Ethiopia)",
+   "licence": "CC BY 4.0",
+   "doi": "10.17632/wgd66f8n6h.1",
+   "rules": [
+    [
+     "/healthy",
+     "wheat_healthy"
+    ],
+    [
+     "/septoria",
+     "wheat_septoria"
+    ],
+    [
+     "/stripe_rust",
+     "wheat_yellow_rust"
+    ]
+   ]
+  },
+  "sbiad682": {
+   "name": "Wheat disease images, John Innes Centre (Long et al. 2023), EBI BioImage Archive S-BIAD682",
+   "licence": "CC0",
+   "doi": "S-BIAD682; paper 10.1111/ppa.13684",
+   "note": "originals ~18 MB PNG; shrunk to 512 px on download",
+   "root": "raw/sbiad682/images",
+   "rules": [
+    [
+     "brownrust",
+     "wheat_brown_rust"
+    ],
+    [
+     "yellowrust",
+     "wheat_yellow_rust"
+    ],
+    [
+     "septoria",
+     "wheat_septoria"
+    ],
+    [
+     "mildew",
+     "wheat_powdery_mildew"
+    ],
+    [
+     "healthy",
+     "wheat_healthy"
+    ]
+   ]
+  }
+ }
+}

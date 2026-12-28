@@ -5,6 +5,8 @@ Users only see the name and version of the current model, and the next one as
 "Coming soon". Everything else (notes, dates, history) is for the admin.
 """
 
+from decimal import Decimal
+
 from django.db import models
 
 
@@ -32,3 +34,22 @@ class ModelRelease(models.Model):
     @property
     def label(self):
         return f"{self.name} {self.version}"
+
+
+class AISettings(models.Model):
+    """AP-06: settings for the AI results. There is only ever one row."""
+
+    confidence_threshold = models.DecimalField(
+        max_digits=3, decimal_places=2, default=Decimal("0.70"),
+        help_text="Results below this confidence are shown as 'not sure' (ET-05).",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "AI settings"
+        verbose_name_plural = "AI settings"
+
+    @classmethod
+    def current(cls):
+        settings, _ = cls.objects.get_or_create(pk=1)
+        return settings

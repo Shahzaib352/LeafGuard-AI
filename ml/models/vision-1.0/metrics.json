@@ -1,0 +1,164 @@
+{
+  "model": "Vision 1.0 (EfficientNet-B0)",
+  "image_size": 224,
+  "classes": 20,
+  "train_images": 12375,
+  "val_images": 2650,
+  "test_images": 2650,
+  "test_accuracy": 0.9701886792452831,
+  "test_macro_f1": 0.9659191833966416,
+  "per_class": {
+    "maize_common_rust": {
+      "precision": 0.9741,
+      "recall": 0.9741,
+      "f1-score": 0.9741,
+      "support": 116.0
+    },
+    "maize_gray_leaf_spot": {
+      "precision": 0.936,
+      "recall": 0.9253,
+      "f1-score": 0.9306,
+      "support": 174.0
+    },
+    "maize_healthy": {
+      "precision": 0.9054,
+      "recall": 0.9853,
+      "f1-score": 0.9437,
+      "support": 68.0
+    },
+    "maize_leaf_blight": {
+      "precision": 0.9447,
+      "recall": 0.9261,
+      "f1-score": 0.9353,
+      "support": 203.0
+    },
+    "mango_anthracnose": {
+      "precision": 0.9952,
+      "recall": 1.0,
+      "f1-score": 0.9976,
+      "support": 206.0
+    },
+    "mango_bacterial_canker": {
+      "precision": 1.0,
+      "recall": 0.9902,
+      "f1-score": 0.9951,
+      "support": 205.0
+    },
+    "mango_die_back": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 200.0
+    },
+    "mango_healthy": {
+      "precision": 0.9949,
+      "recall": 1.0,
+      "f1-score": 0.9975,
+      "support": 197.0
+    },
+    "mango_powdery_mildew": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 105.0
+    },
+    "mango_sooty_mould": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 111.0
+    },
+    "not_leaf": {
+      "precision": 1.0,
+      "recall": 0.9958,
+      "f1-score": 0.9979,
+      "support": 240.0
+    },
+    "rice_bacterial_leaf_blight": {
+      "precision": 0.9313,
+      "recall": 0.9739,
+      "f1-score": 0.9521,
+      "support": 153.0
+    },
+    "rice_brown_spot": {
+      "precision": 0.9753,
+      "recall": 0.9186,
+      "f1-score": 0.9461,
+      "support": 172.0
+    },
+    "rice_healthy": {
+      "precision": 0.9831,
+      "recall": 0.9667,
+      "f1-score": 0.9748,
+      "support": 60.0
+    },
+    "rice_leaf_blast": {
+      "precision": 0.8772,
+      "recall": 0.9346,
+      "f1-score": 0.905,
+      "support": 107.0
+    },
+    "wheat_brown_rust": {
+      "precision": 0.9815,
+      "recall": 0.9636,
+      "f1-score": 0.9725,
+      "support": 55.0
+    },
+    "wheat_healthy": {
+      "precision": 0.9275,
+      "recall": 0.9275,
+      "f1-score": 0.9275,
+      "support": 69.0
+    },
+    "wheat_powdery_mildew": {
+      "precision": 0.9636,
+      "recall": 0.9815,
+      "f1-score": 0.9725,
+      "support": 54.0
+    },
+    "wheat_septoria": {
+      "precision": 0.9697,
+      "recall": 0.9275,
+      "f1-score": 0.9481,
+      "support": 69.0
+    },
+    "wheat_yellow_rust": {
+      "precision": 0.9425,
+      "recall": 0.9535,
+      "f1-score": 0.948,
+      "support": 86.0
+    }
+  },
+  "threshold_table": [
+    {
+      "threshold": 0.4,
+      "kept": 0.9958490566037735,
+      "accuracy_of_kept": 0.9742326638878362
+    },
+    {
+      "threshold": 0.5,
+      "kept": 0.9879245283018868,
+      "accuracy_of_kept": 0.9782276546982429
+    },
+    {
+      "threshold": 0.6,
+      "kept": 0.9762264150943396,
+      "accuracy_of_kept": 0.9841515268650947
+    },
+    {
+      "threshold": 0.7,
+      "kept": 0.959622641509434,
+      "accuracy_of_kept": 0.9882029099488793
+    },
+    {
+      "threshold": 0.8,
+      "kept": 0.92,
+      "accuracy_of_kept": 0.9922067268252666
+    },
+    {
+      "threshold": 0.9,
+      "kept": 0.5316981132075471,
+      "accuracy_of_kept": 0.9971611071682044
+    }
+  ]
+}

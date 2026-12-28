@@ -26,6 +26,7 @@ class AuditLog(models.Model):
         MODEL_ADDED = "model_added", "AI model version added"
         MODEL_CHANGED = "model_changed", "AI model version changed"
         MODEL_RELEASED = "model_released", "AI model version released"
+        AI_SETTINGS_CHANGED = "ai_settings_changed", "AI settings changed"
 
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="audit_actions"
