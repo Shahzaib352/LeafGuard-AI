@@ -70,6 +70,8 @@ class User(AbstractBaseUser, PermissionsMixin):
         max_length=2, choices=Language.choices, default=Language.ENGLISH
     )
     is_email_verified = models.BooleanField(default=False)
+    # When the latest verification link was sent. Only that newest link works.
+    verification_sent_at = models.DateTimeField(null=True, blank=True)
     privacy_accepted_at = models.DateTimeField(null=True, blank=True)
     privacy_notice_version = models.CharField(max_length=20, blank=True)
     # True for an expert account created by an admin with a temporary password.

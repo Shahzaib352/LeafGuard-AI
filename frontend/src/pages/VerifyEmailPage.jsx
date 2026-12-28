@@ -15,6 +15,7 @@ const RESULT_TEXT = {
   already_verified: ["verify.already", "verify.alreadyText"],
   expired: ["verify.expired", "verify.expiredText"],
   invalid: ["verify.invalid", "verify.invalidText"],
+  replaced: ["verify.replaced", "verify.replacedText"],
   failed: ["verify.failed", "verify.failedText"],
 };
 
@@ -34,7 +35,7 @@ export default function VerifyEmailPage() {
     apiPost("/api/auth/verify-email/", { token })
       .then((data) => setResult(data.code)) // "verified" or "already_verified"
       .catch((error) =>
-        setResult(error.data?.code === "expired" ? "expired" : error.status === 400 ? "invalid" : "failed")
+        setResult(["expired", "replaced"].includes(error.data?.code) ? error.data.code : error.status === 400 ? "invalid" : "failed")
       );
   }, [token]);
 
@@ -66,7 +67,7 @@ export default function VerifyEmailPage() {
         </Link>
       )}
 
-      {(result === "expired" || result === "invalid") && <ResendVerification />}
+      {["expired", "invalid", "replaced"].includes(result) && <ResendVerification />}
     </AuthLayout>
   );
 }

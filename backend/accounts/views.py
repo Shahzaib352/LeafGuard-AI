@@ -124,7 +124,7 @@ class VerifyEmailView(APIView):
         serializer.is_valid(raise_exception=True)
 
         try:
-            user_id, email = read_email_verification_token(serializer.validated_data["token"])
+            user_id, email, sent = read_email_verification_token(serializer.validated_data["token"])
         except TokenExpired:
             return Response(
                 {"code": "expired", "detail": "This verification link has expired. Please request a new one."},
@@ -140,6 +140,15 @@ class VerifyEmailView(APIView):
         if user is None:
             return Response(
                 {"code": "invalid", "detail": "This verification link is not valid."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not user.is_email_verified and (
+            sent is None or user.verification_sent_at is None
+            or abs(user.verification_sent_at.timestamp() - sent) > 0.001
+        ):
+            return Response(
+                {"code": "replaced", "detail": "A newer verification link was sent. Please use the latest email."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

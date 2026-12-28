@@ -76,6 +76,7 @@ class RegistrationTests(TestCase):
 
     def test_duplicate_email_shows_clear_error(self):
         self.register()
+        User.objects.update(is_email_verified=True)
         response = self.register(email="ALI.RAZA@example.com", full_name="Someone Else")
         self.assertEqual(response.status_code, 400)
         self.assertIn("already exists", response.json()["email"][0])
@@ -501,7 +502,7 @@ class ErrorCodeTests(TestCase):
         self.client = APIClient()
 
     def test_register_errors_have_codes(self):
-        User.objects.create_user(email="taken@example.com", password=STRONG_PASSWORD, full_name="Taken")
+        User.objects.create_user(email="taken@example.com", password=STRONG_PASSWORD, full_name="Taken", is_email_verified=True)
         response = self.client.post("/api/auth/register/", {
             "full_name": "A", "email": "taken@example.com", "password": "password", "accept_privacy": False,
         }, format="json")

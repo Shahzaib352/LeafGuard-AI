@@ -57,7 +57,9 @@ class RegisterSerializer(serializers.Serializer):
 
     def validate_email(self, value):
         email = value.strip().lower()
-        if User.objects.filter(email__iexact=email).exists():
+        # An account that was never verified does not block the address: registering
+        # again replaces it (for example after a typo or a lost email).
+        if User.objects.filter(email__iexact=email).exclude(is_email_verified=False, role="user").exists():
             raise serializers.ValidationError(
                 "An account with this email already exists. Please sign in instead.", code="email_taken"
             )
@@ -80,6 +82,9 @@ class RegisterSerializer(serializers.Serializer):
         return attrs
 
     def create(self, validated_data):
+        User.objects.filter(
+            email__iexact=validated_data["email"], is_email_verified=False, role="user"
+        ).delete()
         return User.objects.create_user(
             email=validated_data["email"],
             password=validated_data["password"],

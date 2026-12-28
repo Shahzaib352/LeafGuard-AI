@@ -21,18 +21,25 @@ class TokenInvalid(Exception):
 
 
 def make_email_verification_token(user):
-    return signing.dumps({"uid": user.pk, "email": user.email}, salt=SALT)
+    """A new link. It replaces any earlier link: only the newest one works."""
+    from django.utils import timezone
+
+    user.verification_sent_at = timezone.now()
+    user.save(update_fields=["verification_sent_at"])
+    return signing.dumps(
+        {"uid": user.pk, "email": user.email, "sent": user.verification_sent_at.timestamp()}, salt=SALT
+    )
 
 
 def read_email_verification_token(token):
-    """Returns (user id, email) from a token, or raises TokenExpired / TokenInvalid."""
+    """Returns (user id, email, sent time) from a token, or raises TokenExpired / TokenInvalid."""
     try:
         data = signing.loads(token, salt=SALT, max_age=settings.EMAIL_VERIFICATION_MAX_AGE)
     except signing.SignatureExpired as exc:
         raise TokenExpired from exc
     except signing.BadSignature as exc:
         raise TokenInvalid from exc
-    return data["uid"], data["email"]
+    return data["uid"], data["email"], data.get("sent")
 
 
 # Lets the "Check your email" screen see when the address was verified on another

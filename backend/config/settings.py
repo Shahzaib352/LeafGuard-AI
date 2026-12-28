@@ -133,7 +133,8 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 # Email verification links stop working after 24 hours (AS-02).
-EMAIL_VERIFICATION_MAX_AGE = 60 * 60 * 24
+EMAIL_VERIFICATION_MAX_AGE = 30 * 60  # verification links work for 30 minutes
+UNVERIFIED_ACCOUNT_MAX_AGE = 24 * 60 * 60  # never-verified accounts are deleted after 24 hours
 
 # Password reset links stop working after 1 hour (AS-04). Each link also
 # stops working once it has been used, because the password has changed.

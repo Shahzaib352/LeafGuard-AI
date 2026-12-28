@@ -85,6 +85,10 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now leafguard
 sudo nginx -t && sudo systemctl reload nginx
 
+echo "== Hourly clean-up of never-verified accounts =="
+( crontab -l 2>/dev/null | grep -v cleanup_unverified; \
+  echo "0 * * * * cd $APP_DIR/backend && .venv/bin/python manage.py cleanup_unverified >> /tmp/leafguard-cleanup.log 2>&1" ) | crontab -
+
 echo "== 8/8 HTTPS certificate (Let's Encrypt) =="
 sudo certbot --nginx -d "$DOMAIN" --non-interactive --agree-tos -m "$CERT_EMAIL" --redirect
 
